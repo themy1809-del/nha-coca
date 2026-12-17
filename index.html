@@ -65,6 +65,7 @@ h2{font-size:22px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
 .cart li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .cart ul{list-style:none;margin:0;padding:0}.cart .nm{flex:1}
 .cart button{min-width:44px;padding:0}
+.cart li input{flex:0 0 64px;width:64px;min-height:44px;padding:0 4px;text-align:center;font-weight:700}
 .tot{font-size:32px;font-weight:700;margin:6px 0}
 .kv{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}
 </style>
@@ -305,8 +306,9 @@ function prodOpts(sel){return prods().map(([id,p])=>`<option value="${esc(id)}"$
 function renderSale(){const d=$('sDate').value||today();
  $('pgrid').innerHTML=prods().filter(([,p])=>p.active!==false).map(([id,p])=>{const pr=salePrice(id,d),c=jarCost(id,d).c,q=cart[id]||0;
   return `<button class="pbtn${q?' in':''}" data-add="${esc(id)}"><b>${esc(p.name)}</b><span class="pr num">${pr?fm(pr):'chưa có giá'}</span><span class="mut num">cost ${fm(c)} · lãi ${fm(pr-c)}</span>${q?`<span class="q">${q}</span>`:''}</button>`}).join('')||'<p class="mut">Chưa có món. Thêm ở tab Món & NL.</p>';
- let sum=0,cost=0;$('cart').innerHTML=Object.entries(cart).filter(([,q])=>q>0).map(([id,q])=>{const pr=salePrice(id,d);sum+=pr*q;cost+=saleCost(id,d)*q;
-  return `<li><span class="nm">${esc(S.products[id]?.name)}<br><span class="mut num">${q} × ${fm(pr)}</span></span><button data-dec="${esc(id)}" aria-label="Bớt">−</button><b class="num">${q}</b><button data-add="${esc(id)}" aria-label="Thêm">+</button></li>`}).join('')||'<li class="mut">Chưa có món nào</li>';
+ let sum=0,cost=0;const ch=Object.entries(cart).filter(([,q])=>q>0).map(([id,q])=>{const pr=salePrice(id,d);sum+=pr*q;cost+=saleCost(id,d)*q;
+  return `<li><span class="nm">${esc(S.products[id]?.name)}<br><span class="mut num" data-cs="${esc(id)}">${q} × ${fm(pr)}</span></span><button data-dec="${esc(id)}" aria-label="Bớt">−</button><input class="num" data-cq="${esc(id)}" inputmode="numeric" autocomplete="off" value="${q}" aria-label="Số lượng ${esc(S.products[id]?.name)}"><button data-add="${esc(id)}" aria-label="Thêm">+</button></li>`}).join('')||'<li class="mut">Chưa có món nào</li>';
+ if(document.activeElement?.closest?.('#cart input'))document.querySelectorAll('#cart [data-cs]').forEach(x=>{const i=x.dataset.cs;x.textContent=(cart[i]||0)+' × '+fm(salePrice(i,d))});else $('cart').innerHTML=ch;
  const over=$('sOver').value.trim(),tot=over?num(over):sum;
  $('sTot').textContent=fm(tot);
  $('sInfo').innerHTML=`<div class="kv"><span>Giá vốn</span><span class="num">${fm(cost)}</span></div><div class="kv"><b>Lãi đơn này</b><b class="num ${cls(tot-cost)}">${fm(tot-cost)}</b></div>`;
@@ -437,6 +439,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   try{await navigator.clipboard.writeText(txt);msg('Đã copy '+(rows.length-1)+' dòng. Mở Excel và dán (Ctrl+V).')}catch{msg('Trình duyệt không cho copy.')}return}
 });
 document.addEventListener('input',e=>{const k=e.target?.dataset?.oq;if(k){oq[k]=num(e.target.value);renderDat()}});
+document.addEventListener('input',e=>{const k=e.target?.dataset?.cq;if(k){cart[k]=Math.max(0,Math.floor(num(e.target.value)));renderSale()}});
+document.addEventListener('change',e=>{const k=e.target?.dataset?.cq;if(!k)return;if(cart[k]>0)e.target.value=cart[k];else{e.target.blur();renderSale()}snap()});
+document.addEventListener('focusin',e=>{if(e.target?.dataset?.cq)e.target.select()});
 $('bkBin').addEventListener('change',()=>{$('bkBinXw').style.display=$('bkBin').value==='x'?'':'none'});
 for(const id of['sDate','sOver'])$(id).addEventListener('input',()=>{renderSale();snap()});
 for(const id of['xP','xDate','xQ'])$(id).addEventListener('input',()=>renderSx());
