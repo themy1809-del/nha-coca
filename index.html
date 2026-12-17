@@ -36,6 +36,7 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
 header .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:14px;padding-bottom:0}
 .brand{font:italic 600 34px/1.05 Lora,serif;margin:0}
 .sub{font-size:13px;opacity:.85;flex:1}
+#sy{font-size:12px;font-weight:600;margin-left:auto;text-align:right}#sy:empty{display:none}
 nav{display:flex;gap:4px;overflow-x:auto;width:100%;padding-top:8px}
 nav button{background:transparent;color:#fff;border-radius:10px 10px 0 0;white-space:nowrap;opacity:.8}
 nav button[aria-current=true]{background:var(--bg);color:var(--ink);opacity:1}
@@ -50,7 +51,7 @@ h2{font-size:22px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 140px}
 </style>
 <header><div class="wrap">
- <h1 class="brand">Nhà Coca</h1><div class="sub">Quản lý bán hàng · tiền bán, giá vốn, lãi tự tính</div>
+ <h1 class="brand">Nhà Coca</h1><div class="sub">Quản lý bán hàng · tiền bán, giá vốn, lãi tự tính</div><div id="sy" role="status"></div>
  <nav id="nav"></nav>
 </div></header>
 <div id="msg"></div>
@@ -203,6 +204,12 @@ h2{font-size:22px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
 <section data-tab="so">
  <div class="row" style="margin-bottom:10px"><h2 style="flex:3">Sổ giao dịch</h2><button id="csv" style="flex:0 0 auto">Copy CSV (dán vào Excel)</button><button id="bk" style="flex:0 0 auto">Tải file sao lưu</button><button id="rs" style="flex:0 0 auto">Khôi phục từ file</button><input type="file" id="rsf" accept=".json,application/json" hidden></div>
  <p class="mut">Dữ liệu lưu ngay trong trình duyệt của máy này. Hãy tải file sao lưu thường xuyên; muốn chuyển sang máy khác thì mở app ở máy đó rồi bấm Khôi phục từ file.</p>
+ <details class="box" id="syBox" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Đồng bộ điện thoại ↔ máy tính: <span id="syS" style="margin-left:6px;font-weight:400"></span></summary>
+  <p class="mut">Bật trên từng máy bằng cùng một link và mã. Sau đó nhập ở máy nào, máy kia tự nhận (cần mạng). Link và mã lấy từ Apps Script đồng bộ của bạn.</p>
+  <div class="row"><div style="flex-basis:260px"><label for="syUrl">Link Apps Script (…/exec)</label><input id="syUrl" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+   <div><label for="syKey">Mã đồng bộ</label><input id="syKey" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="syOn">Lưu &amp; đồng bộ ngay</button><button id="syLink">Copy link cài cho máy khác</button><button id="syOff">Tắt trên máy này</button></div>
+ </details>
  <div class="scroll"><table id="ledger"></table></div>
 </section>
 
@@ -478,6 +485,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(b.id==='bk'){const bf=new File([JSON.stringify(S)],'NhaCoca_saoluu_'+today()+'.json',{type:'application/json'});
   if(navigator.canShare?.({files:[bf]})){try{await navigator.share({files:[bf],title:'Sao lưu Nhà Coca'});msg('Đã xuất file sao lưu.')}catch{}return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='NhaCoca_saoluu_'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg('Đã tải file sao lưu.');return}
  if(b.id==='rs'){$('rsf').click();return}
+ if(b.id==='syOn'){const url=$('syUrl').value.trim(),key=$('syKey').value.trim();if(!/^https:\/\/\S+$/.test(url)){msg('Dán link Apps Script (bắt đầu bằng https://, kết thúc /exec).');return}if(!key){msg('Nhập mã đồng bộ.');return}
+  SY={url,key};saveSy();msg('');await syncNow();if(syErr)msg('Chưa đồng bộ được: '+syErr);else msg('Đã đồng bộ. Mở app ở máy kia và bật đồng bộ bằng cùng link + mã.');return}
+ if(b.id==='syLink'){if(!SY?.url){msg('Chưa bật đồng bộ trên máy này.');return}const l=location.origin+location.pathname+'#db='+encodeURIComponent(JSON.stringify({u:SY.url,k:SY.key}));
+  try{await navigator.clipboard.writeText(l);msg('Đã copy link. Gửi cho chính mình (Zalo/ghi chú) rồi mở link đó trên máy kia. Đừng gửi cho người khác: link chứa mã đồng bộ.')}catch{msg('Trình duyệt không cho copy.')}return}
+ if(b.id==='syOff'){SY=null;saveSy();setSy();msg('Đã tắt đồng bộ trên máy này. Dữ liệu trên máy vẫn giữ nguyên.');return}
  if(b.id==='csv'){const rows=[['Ngày','Loại','Chi tiết','Số lượng','Số tiền','Ghi chú']];for(const t of txs()){
    if(t.type==='sale')for(const l of t.lines||[])rows.push([dmy(t.date),'Bán hàng',S.products[l.p]?.name||'',l.q,Math.round(l.amt),t.note||'']);
    else rows.push([dmy(t.date),TL[t.type],t.type==='buy'?S.materials[t.m]?.name:S.products[t.p]?.name||'',t.qty??'',t.amount??'',t.note||''])}
@@ -496,7 +508,7 @@ for(const id of['cType','cM','cQ','cA','cNU'])$(id).addEventListener('input',()=
 $('rsf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const o=JSON.parse(await f.text());if(!o||typeof o.products!=='object'||typeof o.tx!=='object')throw new Error('không phải file sao lưu Nhà Coca');
   try{localStorage.setItem(LS+'-truoc-khoi-phuc',JSON.stringify(S))}catch{}
-  load(o);save();render();msg('Đã khôi phục dữ liệu từ file. Bản trước đó được giữ tạm trong trình duyệt.')}catch(err){msg('Không đọc được file: '+(err?.message||err))}});
+  const truoc=paths();load(o);save();const nay=new Set(paths()),t=Date.now();for(const p of nay)M[p]=[t];for(const p of truoc)if(!nay.has(p))M[p]=[t,1];saveMeta();syncSoon();render();msg('Đã khôi phục dữ liệu từ file. Bản trước đó được giữ tạm trong trình duyệt.')}catch(err){msg('Không đọc được file: '+(err?.message||err))}});
 const KEEP=['oCust','oPhone','oAddr','oDue','oNote','sDate','sOver','sNote','xDate','xP','xQ','cDate','cType','cM','cQ','cA','cN'];
 function snap(){window.claude?.hot?.snapshot?.(()=>({tab,cart,oq,f:Object.fromEntries(KEEP.map(i=>[i,$(i).value]))}))}
 document.addEventListener('input',snap);
@@ -506,7 +518,29 @@ const LS='nhacoca-data-v1',SEED={products:{},materials:{},tx:{},orders:{}};
 function save(){try{localStorage.setItem(LS,JSON.stringify(S));return true}catch(e){msg('Trình duyệt không cho lưu dữ liệu: '+(e?.message||e));return false}}
 function load(o){for(const c of['products','materials','tx','orders','settings'])S[c]=(o&&typeof o[c]==='object'&&o[c])||{}}
 function connect(){let o=null;try{o=JSON.parse(localStorage.getItem(LS))}catch{}load(o||SEED);if(!Object.keys(S.products).length)msg('Chưa có dữ liệu. Vào tab Sổ, bấm Khôi phục từ file và chọn file sao lưu, hoặc thêm món ở tab Món & NL.');
- db={doc:p=>{const[c,id]=p.split('/');return{set:async v=>{S[c][id]=v;if(!save())throw new Error('không lưu được')},delete:async()=>{delete S[c][id];save()}}}};render()}
+ db={doc:p=>{const[c,id]=p.split('/');return{set:async v=>{S[c][id]=v;if(!save())throw new Error('không lưu được');touch(p)},delete:async()=>{delete S[c][id];save();touch(p,1)}}}};render();syInit()}
+/* ---------- đồng bộ giữa các máy ---------- */
+const COLS=['products','materials','tx','orders','settings'],LM=LS+'-meta',LC='nhacoca-sync';let M={},SY=null,syT=null,syBusy=false,syAgain=false,syErr='';
+const paths=()=>COLS.flatMap(c=>Object.keys(S[c]||{}).map(id=>c+'/'+id));
+function saveMeta(){try{localStorage.setItem(LM,JSON.stringify(M))}catch{}}
+function saveSy(){try{SY?localStorage.setItem(LC,JSON.stringify(SY)):localStorage.removeItem(LC)}catch{}}
+function touch(p,del){M[p]=del?[Date.now(),1]:[Date.now()];saveMeta();syncSoon()}
+function pack(){const R={};for(const p of paths()){const i=p.indexOf('/');R[p]=[(M[p]||[0])[0],0,S[p.slice(0,i)][p.slice(i+1)]]}for(const p in M)if(M[p][1]&&!R[p])R[p]=[M[p][0],1];return R}
+function merge(R){let ch=false;for(const p in R){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1),[t,del,v]=R[p];if(!COLS.includes(c)||!id)continue;
+  const has=S[c][id]!==undefined,lt=M[p]?M[p][0]:has?0:-1;if(t<lt)continue;
+  if(del){if(has){delete S[c][id];ch=true}M[p]=[t,1]}else{if(!has||JSON.stringify(S[c][id])!==JSON.stringify(v)){S[c][id]=v;ch=true}M[p]=[t]}}return ch}
+function setSy(k){const hm=d=>{d=new Date(d);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+ const t=!SY?.url?'':k==='run'?'Đang đồng bộ…':syErr?'Chưa đồng bộ được':SY.last?'Đã đồng bộ '+hm(SY.last):'Chưa đồng bộ';$('sy').textContent=t;
+ $('syS').textContent=!SY?.url?'đang tắt':t+(syErr?' ('+syErr+')':'');if(!document.activeElement?.closest?.('#syBox')){$('syUrl').value=SY?.url||'';$('syKey').value=SY?.key||''}}
+async function syncNow(){if(!SY?.url)return;if(syBusy){syAgain=true;return}syBusy=true;setSy('run');
+ try{const r=await fetch(SY.url,{method:'POST',body:JSON.stringify({ma:SY.key,recs:pack()})});let j;try{j=await r.json()}catch{throw new Error('link không đúng hoặc Apps Script chưa mở quyền "Bất kỳ ai"')}
+  if(!j.ok)throw new Error(j.loi||'máy chủ từ chối');const ch=merge(j.recs||{});saveMeta();if(ch){save();render()}syErr='';if(SY){SY.last=Date.now();saveSy()}}
+ catch(e){syErr=navigator.onLine===false||e instanceof TypeError?'không kết nối được, sẽ tự thử lại':(e?.message||String(e))}
+ syBusy=false;setSy();if(syAgain){syAgain=false;syncSoon()}}
+function syncSoon(){if(!SY?.url)return;clearTimeout(syT);syT=setTimeout(syncNow,1500)}
+function syInit(){try{M=JSON.parse(localStorage.getItem(LM))||{}}catch{M={}}try{SY=JSON.parse(localStorage.getItem(LC))}catch{SY=null}
+ if(location.hash.startsWith('#db=')){try{const o=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(/^https:\/\//.test(o.u)&&o.k){SY={url:o.u,key:String(o.k)};saveSy();msg('Đã bật đồng bộ trên máy này.')}}catch{}history.replaceState(null,'',location.pathname+location.search)}
+ setSy();syncNow();addEventListener('online',syncNow);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});setInterval(()=>{if(!document.hidden)syncNow()},60000)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.().catch?.(()=>{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

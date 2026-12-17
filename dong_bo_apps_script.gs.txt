@@ -1,0 +1,72 @@
+/* NHA COCA - DONG BO GIUA CAC MAY
+ * Dan toan bo file nay vao Apps Script cua 1 Google Sheet (Tien ich mo rong -> Apps Script).
+ * Doi MA ben duoi thanh ma rieng cua ban (giu kin), roi Trien khai -> Ung dung web:
+ *   Thuc thi duoi dang: Toi   |   Ai co quyen truy cap: Bat ky ai
+ * Du lieu nam o tab "DU LIEU" cua Sheet nay. Khong sua tay tab do.
+ */
+var PHIEN_BAN = '17/12 dong-bo-1';
+var MA = 'DOI_MA_NAY';
+var TAB = 'DU LIEU';
+
+function doGet() {
+  return tra_({ ok: true, app: 'Nha Coca dong bo', phien_ban: PHIEN_BAN });
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    var q = JSON.parse(e.postData.contents);
+    if (MA === 'DOI_MA_NAY') return tra_({ ok: false, loi: 'Chưa đổi MA trong Apps Script' });
+    if (String(q.ma) !== MA) return tra_({ ok: false, loi: 'Sai mã đồng bộ' });
+
+    var sh = tab_();
+    var n = sh.getLastRow();
+    var cur = {};
+    if (n > 1) {
+      var v = sh.getRange(2, 1, n - 1, 4).getValues();
+      for (var i = 0; i < v.length; i++) {
+        if (v[i][0] === '') continue;
+        cur[String(v[i][0])] = [Number(v[i][1]) || 0, v[i][2] ? 1 : 0, String(v[i][3])];
+      }
+    }
+
+    // ban ghi moi hon (theo gio sua) thang; bang nhau thi giu ban dang co tren may chu
+    var doi = false, inc = q.recs || {};
+    for (var p in inc) {
+      var a = inc[p], t = Number(a[0]) || 0, c = cur[p];
+      if (!c || t > c[0]) { cur[p] = [t, a[1] ? 1 : 0, a[1] ? '' : JSON.stringify(a[2])]; doi = true; }
+    }
+
+    if (doi) {
+      var rows = [];
+      for (var k in cur) rows.push([k, cur[k][0], cur[k][1], cur[k][2]]);
+      if (n > 1) sh.getRange(2, 1, n - 1, 4).clearContent();
+      if (rows.length) sh.getRange(2, 1, rows.length, 4).setValues(rows);
+    }
+
+    var recs = {};
+    for (var k2 in cur) recs[k2] = cur[k2][1] ? [cur[k2][0], 1] : [cur[k2][0], 0, JSON.parse(cur[k2][2])];
+    return tra_({ ok: true, recs: recs });
+  } catch (err) {
+    return tra_({ ok: false, loi: String(err && err.message || err) });
+  } finally {
+    try { lock.releaseLock(); } catch (x) {}
+  }
+}
+
+function tab_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(TAB);
+  if (!sh) {
+    sh = ss.insertSheet(TAB);
+    sh.getRange(1, 1, 1, 4).setValues([['ma_ban_ghi', 'gio_sua', 'da_xoa', 'noi_dung']]);
+    sh.getRange('A:A').setNumberFormat('@');
+    sh.getRange('D:D').setNumberFormat('@');
+  }
+  return sh;
+}
+
+function tra_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
