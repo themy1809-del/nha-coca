@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nhà Coca"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#4e5a1f"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a2350"><meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <title>Nhà Coca – Quản lý bán hàng</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@1,600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14170d);--ink:light-dark(#1d2210,#eef0e4);--mut:light-dark(#5f6650,#a9b096);--ol:#4e5a1f;--olt:light-dark(#eef1e4,#232912);--line:light-dark(#dfe3d2,#323a1c);--acc:#f2b632;--card:light-dark(#ffffff,#1b1f11);--red:light-dark(#c0392b,#ff8a7a);--grn:light-dark(#2f7d32,#8fd18f)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1322);--ink:light-dark(#0a1a3c,#e8eef8);--mut:light-dark(#4a5a7a,#a3b3cf);--ol:light-dark(#0a2350,#2b6cc4);--hd:#0a2350;--sky:#5cc0f7;--olt:light-dark(#e9f4fd,#16233d);--line:light-dark(#d5e3f0,#26375a);--acc:#f2b632;--card:light-dark(#ffffff,#111b2e);--red:light-dark(#c0392b,#ff8a7a);--grn:light-dark(#2f7d32,#8fd18f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
-input,select{font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
-button{min-height:44px;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;background:var(--olt);font-weight:600}
+input,select{font-size:16px;min-height:40px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
+button{min-height:40px;border:0;border-radius:10px;padding:6px 14px;cursor:pointer;background:var(--olt);font-weight:600}
 button.pri{background:var(--ol);color:#fff}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-label{display:block;font-size:13px;color:var(--mut);font-weight:600}
+label{display:block;font-size:12px;line-height:1.35;color:var(--mut);font-weight:600}
 .num{font-variant-numeric:tabular-nums}.neg{color:var(--red)}.pos{color:var(--grn)}.mut{color:var(--mut);font-size:13px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
 .scroll{overflow-x:auto}
@@ -29,7 +29,8 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 6px;b
 </head>
 <body>
 <style>
-header{background:var(--ol);color:#fff;padding-top:env(safe-area-inset-top)}
+header{background:var(--hd);color:#fff;padding-top:env(safe-area-inset-top);border-bottom:3px solid var(--sky)}
+.blogo{width:44px;height:44px;border-radius:50%;flex:0 0 44px}
 .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 main{padding-bottom:calc(60px + env(safe-area-inset-bottom))!important}
 html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
@@ -40,18 +41,18 @@ header .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top
 nav{display:flex;gap:4px;overflow-x:auto;width:100%;padding-top:8px}
 nav button{background:transparent;color:#fff;border-radius:10px 10px 0 0;white-space:nowrap;opacity:.8}
 nav button[aria-current=true]{background:var(--bg);color:var(--ink);opacity:1}
-#msg{padding:10px 16px;background:var(--acc);color:#1d2210;font-weight:600;display:none}
+#msg{padding:10px 16px;background:var(--acc);color:#0a1a3c;font-weight:600;display:none}
 main{padding:18px 0 60px}
 section[data-tab]{display:none}section[data-tab].on{display:block}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 .two{display:grid;gap:18px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 @media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-h2{font-size:22px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 140px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row+.row{margin-top:6px}.row>*{flex:1 1 140px}
 </style>
 <header><div class="wrap">
- <h1 class="brand">Nhà Coca</h1><div class="sub">Quản lý bán hàng · tiền bán, giá vốn, lãi tự tính</div><div id="sy" role="status"></div>
+ <img class="blogo" src="logo.png" alt="" width="44" height="44"><h1 class="brand">Nhà Coca</h1><div class="sub">Quản lý bán hàng · tiền bán, giá vốn, lãi tự tính</div><div id="sy" role="status"></div>
  <nav id="nav"></nav>
 </div></header>
 <div id="msg"></div>
@@ -61,12 +62,12 @@ h2{font-size:22px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
 .pbtn{text-align:left;padding:14px;border-radius:14px;background:var(--olt);border:2px solid transparent;display:flex;flex-direction:column;gap:4px;min-height:110px}
 .pbtn b{font-size:17px}.pbtn .pr{font-size:22px;font-weight:700;color:var(--ol)}:root[data-theme=dark] .pbtn .pr{color:var(--acc)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pbtn .pr{color:var(--acc)}}
-.pbtn .q{align-self:flex-end;background:var(--acc);color:#1d2210;border-radius:99px;padding:0 10px;font-weight:700}
+.pbtn .q{align-self:flex-end;background:var(--acc);color:#0a1a3c;border-radius:99px;padding:0 10px;font-weight:700}
 .pbtn.in{border-color:var(--acc)}
 .cart li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .cart ul{list-style:none;margin:0;padding:0}.cart .nm{flex:1}
-.cart button{min-width:44px;padding:0}
-.cart li input{flex:0 0 64px;width:64px;min-height:44px;padding:0 4px;text-align:center;font-weight:700}
+.cart button{min-width:40px;padding:0}
+.cart li input{flex:0 0 60px;width:60px;min-height:40px;padding:0 4px;text-align:center;font-weight:700}
 .tot{font-size:32px;font-weight:700;margin:6px 0}
 .kv{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}
 </style>
@@ -99,7 +100,7 @@ h2{font-size:22px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
 .ocard{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
 .ocard .due{font-weight:700;font-size:18px}.ocard .act{display:flex;flex-direction:column;gap:6px}
 @media(max-width:600px){.ocard{grid-template-columns:minmax(0,1fr)}.ocard .act{flex-direction:row}}
-.tag{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;font-weight:700;background:var(--acc);color:#1d2210}.tag.late{background:var(--red);color:#fff}
+.tag{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;font-weight:700;background:var(--acc);color:#0a1a3c}.tag.late{background:var(--red);color:#fff}
 </style>
 <section data-tab="dat">
  <div class="two">
@@ -177,9 +178,9 @@ h2{font-size:22px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
 <style>
 .kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:18px}
 .kpi{background:var(--olt);border-radius:14px;padding:12px}.kpi b{display:block;font-size:24px;line-height:1.2}.kpi span{font-size:13px;color:var(--mut)}
-.kpi.hi{background:var(--ol);color:#fff}.kpi.hi span{color:#e6ebd2}
+.kpi.hi{background:var(--ol);color:#fff}.kpi.hi span{color:#d6e9fb}
 .bars .br{display:grid;grid-template-columns:70px minmax(0,1fr) 110px;gap:8px;align-items:center;font-size:13px;padding:3px 0}
-.bar{height:14px;border-radius:7px;background:var(--ol)}.bar.c{background:var(--acc)}
+.bar{height:14px;border-radius:7px;background:var(--sky)}.bar.c{background:var(--acc)}
 </style>
 <section data-tab="bc">
  <h2 id="bcTitle">Báo cáo</h2>
@@ -187,7 +188,7 @@ h2{font-size:22px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
  <h3>Hiệu quả từng vị</h3>
  <div class="scroll"><table id="cmp"></table></div>
  <p class="mut">Cost/hũ lý thuyết = theo công thức và giá bình quân hiện tại. Lãi gộp thực = tiền bán trừ giá vốn của các mẻ đã chốt.</p>
- <h3 style="margin-top:20px">Theo tháng <span class="mut">(xanh: doanh thu, vàng: giá vốn)</span></h3>
+ <h3 style="margin-top:20px">Theo tháng <span class="mut">(xanh nhạt: doanh thu, vàng: giá vốn)</span></h3>
  <div class="bars" id="months"></div>
 </section>
 
@@ -215,7 +216,7 @@ h2{font-size:22px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
 
 </div></main>
 <style>
-#bill{position:fixed;inset:0;z-index:20;background:rgba(20,23,13,.72);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 12px 24px}
+#bill{position:fixed;inset:0;z-index:20;background:rgba(8,16,36,.72);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 12px 24px}
 #bill[hidden]{display:none}#bill .in{max-width:460px;margin:0 auto}#billCv{width:100%;height:auto;display:block;border-radius:14px;background:#fff}
 #bill .row{margin-top:10px;position:sticky;bottom:8px}
 </style>
@@ -233,15 +234,16 @@ td.num,th.r{white-space:nowrap}
 @media(max-width:600px){
  body{font-size:15px}.wrap{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
  header .wrap{padding-top:8px;padding-bottom:8px}.brand{font-size:26px}.sub{display:none}
- nav{position:fixed;left:0;right:0;bottom:0;z-index:10;width:auto;overflow:visible;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;background:var(--ol);padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+ nav{position:fixed;left:0;right:0;bottom:0;z-index:10;width:auto;overflow:visible;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;background:var(--hd);border-top:2px solid var(--sky);padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
  nav button{white-space:normal;font-size:11px;line-height:1.15;padding:2px 1px;min-height:48px;border-radius:8px;opacity:.85;overflow-wrap:anywhere}
  main{padding-top:12px;padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
- h2{font-size:18px;margin-bottom:8px}h3{font-size:15px}.box{padding:12px}.two{gap:12px}
+ h2{font-size:17px;margin-bottom:6px}h3{font-size:14px}.box{padding:10px}.two{gap:10px}
+ .blogo{width:36px;height:36px;flex-basis:36px}.brand{font-size:24px}
  .grid{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
  .pbtn{position:relative;padding:10px;min-height:0;gap:2px}.pbtn b{font-size:15px;padding-right:30px}.pbtn .pr{font-size:18px}.pbtn .mut{font-size:12px}
  .pbtn .q{position:absolute;top:8px;right:8px}
  .tot{font-size:28px;margin:4px 0}
- .row{gap:8px}.row>*{flex-basis:120px}
+ .row{gap:6px}.row>*{flex-basis:120px}
  #oGrid>div{display:flex}#oGrid label{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;width:100%}
  .ocard{grid-template-columns:64px minmax(0,1fr);gap:8px}.ocard .act{grid-column:1/-1;flex-direction:row}.ocard .act button{flex:1;padding:8px 4px}
  .kpis{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:10px}.kpi b{font-size:18px;white-space:nowrap}.kpi span{font-size:12px}
@@ -320,28 +322,29 @@ function bankCfg(){const b=S.settings.bank||{};return{bin:String(b.bin||'').trim
 function fillBank(){const a=document.activeElement;if(a&&a.closest&&a.closest('#bankBox'))return;const b=S.settings.bank||{},known=BANKS.some(x=>x[0]===String(b.bin||''));
  if(!$('bkBin').options.length)$('bkBin').innerHTML='<option value="">— chọn ngân hàng —</option>'+BANKS.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')+'<option value="x">Ngân hàng khác (nhập mã BIN)</option>';
  $('bkBin').value=b.bin?(known?b.bin:'x'):'';$('bkBinX').value=b.bin&&!known?b.bin:'';$('bkBinXw').style.display=$('bkBin').value==='x'?'':'none';$('bkAcc').value=b.acc||'';$('bkName').value=b.name||''}
-let billBlob=null;
+let billBlob=null;const LOGO=new Image();LOGO.src='logo.png';
 async function showBill(B){const bk=bankCfg(),has=/^\d{6}$/.test(bk.bin)&&/^[0-9A-Za-z]{4,19}$/.test(bk.acc),W=720,P=40,cv=$('billCv'),x=cv.getContext('2d');
  try{await Promise.all([document.fonts.load('italic 600 44px Lora'),document.fonts.load('600 22px Montserrat'),document.fonts.load('400 22px Montserrat')])}catch{}
  const F=(w,s)=>`${w} ${s}px Montserrat,system-ui,sans-serif`,fit=(t,mw)=>{t=String(t);if(x.measureText(t).width<=mw)return t;while(t.length>1&&x.measureText(t+'…').width>mw)t=t.slice(0,-1);return t+'…'};
  const info=[['Ngày',dmy(B.date)]];if(B.cust)info.push(['Khách',B.cust]);if(B.phone)info.push(['SĐT',B.phone]);if(B.addr)info.push(['Địa chỉ',B.addr]);
  const memo=noAcc('NHA COCA '+dmy(B.date).slice(0,5).replace('/','')+(B.cust?' '+B.cust:'')).slice(0,25).trim();
  cv.width=W;cv.height=130+24+info.length*34+26+B.lines.length*42+120+(has?560:70);const H=cv.height;
- x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#4e5a1f';x.fillRect(0,0,W,130);
- x.fillStyle='#fff';x.textBaseline='alphabetic';x.font='italic 600 48px Lora,Georgia,serif';x.fillText('Nhà Coca',P,78);x.font=F(500,20);x.textAlign='right';x.fillText('Phiếu tính tiền',W-P,74);x.textAlign='left';
- let y=130+44;for(const[k,v]of info){x.font=F(400,20);x.fillStyle='#5f6650';x.fillText(k,P,y);x.font=F(600,20);x.fillStyle='#1d2210';x.fillText(fit(v,W-P*2-120),P+120,y);y+=34}
- y+=4;x.strokeStyle='#dfe3d2';x.lineWidth=2;x.beginPath();x.moveTo(P,y);x.lineTo(W-P,y);x.stroke();y+=40;
- for(const l of B.lines){x.font=F(500,22);x.fillStyle='#1d2210';x.fillText(fit(l.name,W-P*2-330),P,y);x.font=F(400,20);x.fillStyle='#5f6650';x.textAlign='right';x.fillText(fq(l.q)+' × '+fm(l.price),W-P-150,y);x.font=F(600,22);x.fillStyle='#1d2210';x.fillText(fm(l.amt),W-P,y);x.textAlign='left';y+=42}
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#0a2350';x.fillRect(0,0,W,130);
+ try{await LOGO.decode()}catch{}const lg=LOGO.naturalWidth>0,tx0=lg?P+122:P;if(lg)x.drawImage(LOGO,P,12,106,106);
+ x.fillStyle='#fff';x.textBaseline='alphabetic';x.font='italic 600 46px Lora,Georgia,serif';x.fillText('Nhà Coca',tx0,78);x.font=F(500,20);x.textAlign='right';x.fillText('Phiếu tính tiền',W-P,74);x.textAlign='left';
+ let y=130+44;for(const[k,v]of info){x.font=F(400,20);x.fillStyle='#4a5a7a';x.fillText(k,P,y);x.font=F(600,20);x.fillStyle='#0a1a3c';x.fillText(fit(v,W-P*2-120),P+120,y);y+=34}
+ y+=4;x.strokeStyle='#d5e3f0';x.lineWidth=2;x.beginPath();x.moveTo(P,y);x.lineTo(W-P,y);x.stroke();y+=40;
+ for(const l of B.lines){x.font=F(500,22);x.fillStyle='#0a1a3c';x.fillText(fit(l.name,W-P*2-330),P,y);x.font=F(400,20);x.fillStyle='#4a5a7a';x.textAlign='right';x.fillText(fq(l.q)+' × '+fm(l.price),W-P-150,y);x.font=F(600,22);x.fillStyle='#0a1a3c';x.fillText(fm(l.amt),W-P,y);x.textAlign='left';y+=42}
  x.beginPath();x.moveTo(P,y-14);x.lineTo(W-P,y-14);x.stroke();y+=34;
- if(B.disc>0){x.font=F(400,20);x.fillStyle='#5f6650';x.fillText('Giảm giá',P,y-8);x.textAlign='right';x.fillText('−'+fm(B.disc),W-P,y-8);x.textAlign='left';y+=26}
- x.font=F(600,24);x.fillStyle='#1d2210';x.fillText('Tổng cộng',P,y+10);x.font=F(700,40);x.textAlign='right';x.fillStyle='#4e5a1f';x.fillText(fm(B.total),W-P,y+14);x.textAlign='left';y+=60;
+ if(B.disc>0){x.font=F(400,20);x.fillStyle='#4a5a7a';x.fillText('Giảm giá',P,y-8);x.textAlign='right';x.fillText('−'+fm(B.disc),W-P,y-8);x.textAlign='left';y+=26}
+ x.font=F(600,24);x.fillStyle='#0a1a3c';x.fillText('Tổng cộng',P,y+10);x.font=F(700,40);x.textAlign='right';x.fillStyle='#0a2350';x.fillText(fm(B.total),W-P,y+14);x.textAlign='left';y+=60;
  if(has){const q=qrcode(0,'M');q.addData(vietqr(bk.bin,bk.acc,B.total,memo));q.make();const n=q.getModuleCount(),c=Math.floor(330/(n+8)),sz=c*(n+8),ox=(W-sz)/2;
-  x.fillStyle='#eef1e4';x.fillRect(0,y,W,H-y);x.fillStyle='#fff';x.fillRect(ox,y+26,sz,sz);x.fillStyle='#000';
+  x.fillStyle='#e9f4fd';x.fillRect(0,y,W,H-y);x.fillStyle='#fff';x.fillRect(ox,y+26,sz,sz);x.fillStyle='#000';
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(ox+(k+4)*c,y+26+(r+4)*c,c,c);
-  let t=y+26+sz+40;x.textAlign='center';x.fillStyle='#1d2210';x.font=F(600,22);x.fillText(bk.label+' · '+bk.acc,W/2,t);t+=32;
+  let t=y+26+sz+40;x.textAlign='center';x.fillStyle='#0a1a3c';x.font=F(600,22);x.fillText(bk.label+' · '+bk.acc,W/2,t);t+=32;
   if(bk.name){x.font=F(600,20);x.fillText(fit(noAcc(bk.name).toUpperCase(),W-P*2),W/2,t);t+=30}
-  x.font=F(400,18);x.fillStyle='#5f6650';x.fillText('Nội dung: '+memo,W/2,t);t+=28;x.fillText('Quét mã bằng app ngân hàng để chuyển khoản đúng số tiền',W/2,t);x.textAlign='left'}
- else{x.font=F(400,18);x.fillStyle='#5f6650';x.fillText('Chưa có mã QR: cài tài khoản nhận tiền ở tab Món & NL.',P,y+20)}
+  x.font=F(400,18);x.fillStyle='#4a5a7a';x.fillText('Nội dung: '+memo,W/2,t);t+=28;x.fillText('Quét mã bằng app ngân hàng để chuyển khoản đúng số tiền',W/2,t);x.textAlign='left'}
+ else{x.font=F(400,18);x.fillStyle='#4a5a7a';x.fillText('Chưa có mã QR: cài tài khoản nhận tiền ở tab Món & NL.',P,y+20)}
  billBlob=null;cv.toBlob(b=>{billBlob=b},'image/png');$('bill').hidden=false;$('bill').scrollTop=0}
 function billLines(ls,d){return ls.map(l=>{const price=l.price??salePrice(l.p,d),q=+l.q||0;return{name:S.products[l.p]?.name||'?',q,price,amt:price*q}})}
 
