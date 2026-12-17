@@ -157,6 +157,11 @@ h2{font-size:22px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
     <div><label for="cM">Nguyên liệu / bao bì</label><select id="cM"></select></div>
     <div><label for="cQ">Số lượng <span id="cU"></span></label><input id="cQ" inputmode="decimal"></div>
    </div>
+   <div class="row" id="cNewRow" style="display:none">
+    <div><label for="cNN">Tên món mới</label><input id="cNN" autocomplete="off"></div>
+    <div><label for="cNU">Đơn vị (kg, lít, cái…)</label><input id="cNU" autocomplete="off"></div>
+    <div><label for="cNG">Nhóm</label><select id="cNG"><option value="nl">Nguyên liệu</option><option value="bb">Bao bì</option></select></div>
+   </div>
    <div class="row">
     <div><label for="cA">Số tiền</label><input id="cA" inputmode="numeric"></div>
     <div><label for="cN">Nội dung</label><input id="cN"></div>
@@ -372,8 +377,9 @@ function renderSx(){const sel=$('xP').value;$('xP').innerHTML=prodOpts(sel);cons
  $('stock').innerHTML=prods().map(([id,p])=>{const x=R.prod[id]||{made:0,sold:0};return `<div class="kv"><span>${esc(p.name)}</span><b class="num ${cls(x.made-x.sold)}">${fq(x.made-x.sold)} hũ</b></div>`}).join('');
  $('batches').innerHTML='<tr><th>Ngày</th><th>Món</th><th class="r">Số hũ</th><th class="r">Cost/hũ</th><th class="r">Giá trị</th></tr>'+txs().filter(t=>t.type==='prod').reverse().map(t=>{const c=jarCost(t.p,t.date).c;
   return `<tr><td>${dmy(t.date)}</td><td>${esc(S.products[t.p]?.name||'?')}</td><td class="r num">${fq(+t.qty)}</td><td class="r num">${fm(c)}</td><td class="r num">${fm(c*t.qty)}</td></tr>`}).join('')}
-function renderChi(){const sel=$('cM').value;$('cM').innerHTML=mats().map(([id,m])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(m.name)}${m.group==='bb'?' (bao bì)':''}</option>`).join('');
- const buy=$('cType').value==='buy';$('cMatRow').style.display=buy?'':'none';const m=S.materials[$('cM').value];$('cU').textContent=m?'('+m.unit+')':'';
+function renderChi(){const sel=chiSel||$('cM').value;chiSel=null;$('cM').innerHTML=mats().map(([id,m])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(m.name)}${m.group==='bb'?' (bao bì)':''}</option>`).join('')+`<option value="__new"${sel==='__new'?' selected':''}>+ Món mới (chưa có)…</option>`;
+ const buy=$('cType').value==='buy',isNew=$('cM').value==='__new';$('cMatRow').style.display=buy?'':'none';$('cNewRow').style.display=buy&&isNew?'':'none';
+ const m=isNew?{unit:$('cNU').value.trim()}:S.materials[$('cM').value];$('cU').textContent=m&&m.unit?'('+m.unit+')':'';
  const q=num($('cQ').value),a=num($('cA').value);$('cPrev').textContent=buy&&q&&a?'Đơn giá lần này: '+fm(a/q)+' / '+(m?.unit||''):'';
  const R=report();$('inv').innerHTML='<tr><th>Nguyên liệu</th><th class="r">Tồn</th><th class="r">Đơn giá</th></tr>'+R.inv.map(x=>`<tr><td>${esc(x.m.name)}</td><td class="r num ${cls(x.left)}">${fq(x.left)} ${esc(x.m.unit)}</td><td class="r num">${x.pr.src==='none'?'<span class="neg">thiếu giá</span>':fm(x.pr.p)+(x.pr.src==='ref'?' (tk)':'')}</td></tr>`).join('')}
 function renderBc(){const R=report();
@@ -401,7 +407,7 @@ function renderMon(){const mo=mats().map(([id,m])=>[id,m.name]);
   <div><label>Giá tham khảo: tiền</label><input data-f="refAmt" inputmode="numeric" value="${esc(dq(m.refAmt))}"></div><div><label>… cho số lượng</label><input data-f="refQty" inputmode="decimal" value="${esc(dq(m.refQty))}"></div>
   <button data-savem style="flex:0 0 auto">Lưu</button></div><p class="mut">Đơn giá đang dùng: ${(()=>{const x=matPrice(id);return x.src==='none'?'chưa có giá':fm(x.p)+'/'+esc(m.unit)+(x.src==='ref'?' (tham khảo)':' (bình quân đã mua)')})()}</p></details>`).join('')}
 function recRow(r,mo){return `<div class="row" data-r style="margin-top:6px"><div style="flex-basis:200px"><select data-rm>${mo.map(([id,n])=>`<option value="${esc(id)}"${id===r.m?' selected':''}>${esc(n)}</option>`).join('')}</select></div><div style="flex-basis:90px"><input data-rq inputmode="decimal" value="${esc(dq(r.q))}" placeholder="lượng"></div><button data-delrec style="flex:0 0 44px" aria-label="Xóa dòng">×</button></div>`}
-let armed=null;const openMon=new Set(),moOpen=id=>openMon.has(id)||innerWidth>820?' open':'';
+let armed=null,chiSel=null;const openMon=new Set(),moOpen=id=>openMon.has(id)||innerWidth>820?' open':'';
 document.addEventListener('toggle',e=>{const d=e.target;if(d?.matches?.('details.mo')){const id=d.dataset.pid||d.dataset.mid;d.open?openMon.add(id):openMon.delete(id)}},true);
 function renderSo(){$('ledger').innerHTML='<tr><th>Ngày</th><th>Loại</th><th>Chi tiết</th><th class="r">SL</th><th class="r">Tiền</th><th></th></tr>'+txs().reverse().map(t=>{
  const det=t.type==='sale'?(t.lines||[]).map(l=>esc(S.products[l.p]?.name||'?')+' ×'+l.q).join(', '):t.type==='buy'?esc(S.materials[t.m]?.name||'?'):(t.type==='prod'||t.type==='price')?esc(S.products[t.p]?.name||'?'):'';
@@ -449,7 +455,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(await addTx({type:'prod',date:$('xDate').value||today(),p,qty:q,note:''})){$('xQ').value='';render()}return}
  if(b.id==='cSave'){const t=$('cType').value,a=num($('cA').value),q=num($('cQ').value);if(!a){msg('Nhập số tiền.');return}
   if(t==='buy'&&!q){msg('Nhập số lượng mua để tính đơn giá.');return}
-  const o={type:t,date:$('cDate').value||today(),amount:a,note:$('cN').value.trim()};if(t==='buy'){o.m=$('cM').value;o.qty=q}
+  const o={type:t,date:$('cDate').value||today(),amount:a,note:$('cN').value.trim()};
+  if(t==='buy'){o.m=$('cM').value;o.qty=q;
+   if(o.m==='__new'){const name=$('cNN').value.trim().replace(/\s+/g,' ');if(!name){msg('Nhập tên nguyên liệu / bao bì mới.');return}
+    const old=mats().find(([,m])=>String(m.name).trim().toLowerCase()===name.toLowerCase());
+    if(old)o.m=old[0];else{const id='m'+nid(),mo={name,unit:$('cNU').value.trim()||'cái',group:$('cNG').value,order:mats().length+1};S.materials[id]=mo;if(!await put('materials',id,mo))return;o.m=id}
+    chiSel=o.m;$('cNN').value='';$('cNU').value=''}}
   if(await addTx(o)){$('cA').value='';$('cQ').value='';$('cN').value='';render()}return}
  if(b.dataset.del){if(armed!==b.dataset.del){armed=b.dataset.del;renderSo();return}const id=armed;armed=null;delete S.tx[id];renderSo();
   if(db)try{await db.doc('tx/'+id).delete()}catch(err){msg('Xóa không được: '+(err?.message||err))}return}
@@ -480,7 +491,7 @@ document.addEventListener('focusin',e=>{if(e.target?.dataset?.cq)e.target.select
 $('bkBin').addEventListener('change',()=>{$('bkBinXw').style.display=$('bkBin').value==='x'?'':'none'});
 for(const id of['sDate','sOver'])$(id).addEventListener('input',()=>{renderSale();snap()});
 for(const id of['xP','xDate','xQ'])$(id).addEventListener('input',()=>renderSx());
-for(const id of['cType','cM','cQ','cA'])$(id).addEventListener('input',()=>renderChi());
+for(const id of['cType','cM','cQ','cA','cNU'])$(id).addEventListener('input',()=>renderChi());
 
 $('rsf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const o=JSON.parse(await f.text());if(!o||typeof o.products!=='object'||typeof o.tx!=='object')throw new Error('không phải file sao lưu Nhà Coca');
