@@ -118,6 +118,8 @@ h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
   </div>
   <details class="box mo" id="oNeedBox" style="align-self:start">
    <summary><b>Cần làm cho đơn chờ giao</b><span class="mut" id="oNeedS"></span></summary>
+   <div class="mut" style="margin:10px 0 4px">Chọn ngày giao (chọn được nhiều ngày):</div>
+   <div id="oDays" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
    <div class="scroll"><table id="oNeed"></table></div>
    <h3 style="margin-top:16px">Nguyên liệu cần có</h3>
    <div class="scroll"><table id="oMat"></table></div>
@@ -274,7 +276,7 @@ td.num,th.r{white-space:nowrap}
 {
 const $=i=>document.getElementById(i);
 const S={products:{},materials:{},tx:{},orders:{},settings:{}};let db=null,loaded={products:0,materials:0,tx:0,orders:0};
-let tab='ban',cart={},oq={},armedO=null,editId=null;
+let tab='ban',cart={},oq={},armedO=null,editId=null,needDays=[];
 const TABS=[['ban','Bán hàng'],['dat','Đặt trước'],['sx','Sản xuất'],['chi','Nhập · Chi'],['bc','Báo cáo'],['mon','Món & NL'],['so','Sổ']];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -318,7 +320,7 @@ function report(){const R={rev:0,cogs:0,von:0,buy:0,invest:0,other:0,month:{},pr
  R.invVal=R.inv.reduce((s,x)=>s+(x.left>0?x.val:0),0);return R}
 
 function orders(){return Object.values(S.orders).sort((a,b)=>(a.due||'')<(b.due||'')?-1:(a.due||'')>(b.due||'')?1:(a.at||0)-(b.at||0))}
-function needs(){const R=report(),np={},req={};for(const o of orders())if(o.status!=='done')for(const l of o.lines||[])np[l.p]=(np[l.p]||0)+(+l.q||0);
+function needs(days){const R=report(),np={},req={};for(const o of orders())if(o.status!=='done'&&(!days||!days.length||days.includes(o.due)))for(const l of o.lines||[])np[l.p]=(np[l.p]||0)+(+l.q||0);
  const rows=prods().filter(([id])=>np[id]).map(([id,p])=>{const x=R.prod[id]||{made:0,sold:0},st=Math.max(0,x.made-x.sold),mk=Math.max(0,np[id]-st);
   if(mk>0){const b=+p.jars?mk/p.jars:0;for(const r of p.recipe||[])req[r.m]=(req[r.m]||0)+(+r.q||0)*b;
    for(const[mid,m]of mats())if(m.group==='bb'&&+m.perJar>0)req[mid]=(req[mid]||0)+m.perJar*mk}
@@ -384,10 +386,13 @@ function renderDat(){const t=today();if(editId&&!S.orders[editId])editId=null;
  if(!document.activeElement?.closest?.('#oGrid'))$('oGrid').innerHTML=prods().filter(([,p])=>p.active!==false).map(([id,p])=>`<div><label>${esc(p.name)} · ${fm(salePrice(id,t))}<input data-oq="${esc(id)}" inputmode="numeric" value="${oq[id]||''}" placeholder="0"></label></div>`).join('');
  const ln=Object.entries(oq).filter(([p,q])=>q>0&&S.products[p]).map(([p,q])=>({p,q})),n=ln.reduce((s,l)=>s+l.q,0);
  $('oSum').innerHTML=`<div class="kv"><span>Tổng</span><b class="num">${fq(n)} hũ · ${fm(oTotal(ln,t))}</b></div>`;
- const N=needs();
+ const dq={};for(const o of orders())if(o.status!=='done')dq[o.due||'']=(dq[o.due||'']||0)+(o.lines||[]).reduce((s,l)=>s+(+l.q||0),0);
+ needDays=needDays.filter(d=>d in dq);const dl=Object.keys(dq).sort(),chip='min-height:36px;padding:4px 12px;font-size:13px;border-radius:99px;white-space:nowrap';
+ $('oDays').innerHTML=dl.length?`<button data-day="" aria-pressed="${!needDays.length}" class="${needDays.length?'':'pri'}" style="${chip}">Tất cả</button>`+dl.map(d=>`<button data-day="${esc(d)}" aria-pressed="${needDays.includes(d)}" class="${needDays.includes(d)?'pri':''}" style="${chip}">${d?dmy(d).slice(0,5):'chưa có ngày'}${d<t&&d?' (trễ)':''} · ${fq(dq[d])} hũ</button>`).join(''):'<span class="mut">Chưa có đơn chờ giao.</span>';
+ const N=needs(needDays);
  $('oNeed').innerHTML=N.rows.length?'<tr><th>Món</th><th class="r">Đặt</th><th class="r">Tồn hũ</th><th class="r">Làm thêm</th><th class="r">≈ mẻ</th></tr>'+N.rows.map(r=>`<tr><td>${esc(r.p.name)}</td><td class="r num">${fq(r.need)}</td><td class="r num">${fq(r.st)}</td><td class="r num"><b>${fq(r.mk)}</b></td><td class="r num">${+r.p.jars?fq(r.mk/r.p.jars):'—'}</td></tr>`).join(''):'<tr><td class="mut">Chưa có đơn chờ giao.</td></tr>';
  $('oMat').innerHTML=N.mat.length?'<tr><th>Nguyên liệu</th><th class="r">Cần</th><th class="r">Đang có</th><th class="r">Thiếu</th></tr>'+N.mat.map(x=>`<tr><td>${esc(x.m.name)}</td><td class="r num">${fq(x.req)} ${esc(x.m.unit)}</td><td class="r num">${fq(x.have)}</td><td class="r num ${x.lack>0?'neg':'pos'}"><b>${x.lack>0?fq(x.lack)+' '+esc(x.m.unit):'đủ'}</b></td></tr>`).join(''):'<tr><td class="mut">Không cần làm thêm.</td></tr>';
- {const k=N.mat.filter(x=>x.lack>0).length;$('oNeedS').textContent=!N.rows.length?'chưa có đơn':k?'thiếu '+k+' NL':'đủ NL'}
+ {const k=N.mat.filter(x=>x.lack>0).length;$('oNeedS').textContent=(needDays.length?[...needDays].sort().map(d=>dmy(d).slice(0,5)).join(', ')+' · ':'')+(!N.rows.length?'chưa có đơn':k?'thiếu '+k+' NL':'đủ NL')}
  const buy=N.mat.reduce((s,x)=>s+x.lack*x.pr.p,0),nop=N.mat.filter(x=>x.lack>0&&x.pr.src==='none').length;
  $('oBuy').innerHTML=N.mat.some(x=>x.lack>0)?`<div class="kv"><span>Ước tiền mua phần thiếu</span><b class="num">${fm(buy)}</b></div>${nop?`<div class="mut">Chưa tính ${nop} nguyên liệu chưa có giá.</div>`:''}`:'';
  const open=orders().filter(o=>o.status!=='done');
@@ -475,6 +480,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   const old=editId&&S.orders[editId],id=old?old.id:nid(),paid=$('oPaid').checked,f={due:$('oDue').value,cust:$('oCust').value.trim(),phone:$('oPhone').value.trim(),addr:$('oAddr').value.trim(),note:$('oNote').value.trim(),lines,paid,paidDate:paid?(old&&old.paid&&old.paidDate)||today():''};
   const o=old?{...old,...f}:{id,at:Date.now(),created:today(),status:'open',...f};
   S.orders[id]=o;if(await put('orders',id,o)){oq={};editId=null;$('oPaid').checked=false;for(const i of['oCust','oPhone','oAddr','oNote'])$(i).value='';document.activeElement?.blur();msg(old?'Đã lưu thay đổi của đơn.':'');snap()}render();return}
+ if(b.dataset.day!==undefined){const d=b.dataset.day;needDays=!d?[]:needDays.includes(d)?needDays.filter(x=>x!==d):[...needDays,d];renderDat();snap();return}
  if(b.id==='oCancel'){editId=null;oq={};$('oPaid').checked=false;for(const i of['oCust','oPhone','oAddr','oNote'])$(i).value='';$('oDue').value=today();render();snap();return}
  if(b.dataset.oedit){const o=S.orders[b.dataset.oedit];if(!o)return;editId=o.id;oq={};for(const l of o.lines||[])oq[l.p]=+l.q||0;
   $('oCust').value=o.cust||'';$('oPhone').value=o.phone||'';$('oAddr').value=o.addr||'';$('oNote').value=o.note||'';$('oDue').value=o.due||today();$('oPaid').checked=!!o.paid;armedO=null;msg('');render();snap();$('oTitle').scrollIntoView({block:'start'});return}
@@ -536,9 +542,9 @@ $('rsf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.
   try{localStorage.setItem(LS+'-truoc-khoi-phuc',JSON.stringify(S))}catch{}
   const truoc=paths();load(o);save();const nay=new Set(paths()),t=Date.now();for(const p of nay)M[p]=[t];for(const p of truoc)if(!nay.has(p))M[p]=[t,1];saveMeta();syncSoon();render();msg('Đã khôi phục dữ liệu từ file. Bản trước đó được giữ tạm trong trình duyệt.')}catch(err){msg('Không đọc được file: '+(err?.message||err))}});
 const KEEP=['oCust','oPhone','oAddr','oDue','oNote','sDate','sOver','sNote','xDate','xP','xQ','cDate','cType','cM','cQ','cA','cN'];
-function snap(){window.claude?.hot?.snapshot?.(()=>({tab,cart,oq,editId,op:$('oPaid').checked,f:Object.fromEntries(KEEP.map(i=>[i,$(i).value]))}))}
+function snap(){window.claude?.hot?.snapshot?.(()=>({tab,cart,oq,editId,needDays,op:$('oPaid').checked,f:Object.fromEntries(KEEP.map(i=>[i,$(i).value]))}))}
 document.addEventListener('input',snap);
-function start(d){d=d||{};tab=d.tab||'ban';cart=d.cart||{};oq=d.oq||{};editId=d.editId||null;$('oPaid').checked=!!d.op;for(const i of['sDate','xDate','cDate','oDue'])$(i).value=today();
+function start(d){d=d||{};tab=d.tab||'ban';cart=d.cart||{};oq=d.oq||{};editId=d.editId||null;needDays=Array.isArray(d.needDays)?d.needDays:[];$('oPaid').checked=!!d.op;for(const i of['sDate','xDate','cDate','oDue'])$(i).value=today();
  if(d.f)for(const[i,v]of Object.entries(d.f))if($(i)&&v)$(i).value=v;render();snap();connect()}
 const LS='nhacoca-data-v1',SEED={products:{},materials:{},tx:{},orders:{}};
 function save(){try{localStorage.setItem(LS,JSON.stringify(S));return true}catch(e){msg('Trình duyệt không cho lưu dữ liệu: '+(e?.message||e));return false}}
