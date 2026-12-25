@@ -215,6 +215,7 @@ h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
    <div><label for="syKey">Mã đồng bộ</label><input id="syKey" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
   <div class="row" style="margin-top:10px"><button class="pri" id="syOn">Đồng bộ</button><button id="syLink">Copy link</button><button id="syOff">Tắt</button></div>
  </details>
+ <p class="mut" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Bản app: <b id="ver"></b><button id="upd" style="flex:0 0 auto;min-height:32px;font-size:13px">Cập nhật app</button></p>
  <div id="txEd" class="box" hidden style="margin-bottom:12px"></div>
  <div class="scroll"><table id="ledger"></table></div>
 </section>
@@ -465,7 +466,7 @@ function drawTxEd(){const E=$('txEd'),t=etx&&S.tx[etx];if(!t){etx=etxDrawn=null;
   if(t.type!=='prod'&&t.type!=='khend')f+=`<div><label>${t.type==='price'?'Giá bán'+(isG(t.p)?' cho 100 g':''):'Số tiền'}</label><input id="eAmt" inputmode="numeric" value="${Math.round((+t.amount||0)*(t.type==='price'?kU(t.p):1))}"></div>`}
  E.innerHTML=`<h3>Sửa: ${TL[t.type]||t.type}${nm?' · '+esc(nm):''}</h3><div class="row"><div><label>Ngày</label><input type="date" id="eDate" value="${esc(t.date)}"></div>${f}<div><label>Ghi chú</label><input id="eNote" value="${esc(t.note||'')}"></div></div>
   <div class="row" style="margin-top:8px;flex-wrap:nowrap"><button id="eCancel" style="flex:0 0 auto">Hủy</button><button class="pri" id="eSave">Lưu thay đổi</button></div>`}
-function renderSo(){drawTxEd();$('ledger').innerHTML='<tr><th>Ngày</th><th>Loại</th><th>Chi tiết</th><th class="r">SL</th><th class="r">Tiền</th><th></th></tr>'+txs().reverse().map(t=>{
+function renderSo(){drawTxEd();$('ver').textContent=VER;$('ledger').innerHTML='<tr><th>Ngày</th><th>Loại</th><th>Chi tiết</th><th class="r">SL</th><th class="r">Tiền</th><th></th></tr>'+txs().reverse().map(t=>{
  const det=t.type==='sale'?(t.lines||[]).map(lq).join(', '):(t.type==='buy'||t.type==='khend')?esc(S.materials[t.m]?.name||'?'):(t.type==='prod'||t.type==='price')?esc(S.products[t.p]?.name||'?'):'';
  const q=t.type==='sale'?(t.lines||[]).reduce((s,l)=>s+l.q,0):t.qty;
  return `<tr><td>${dmyH(t.date)}</td><td>${t.type==='buy'&&isKh(t.m)?'Chi khác':TL[t.type]||t.type}</td><td>${det}${t.note?' · '+esc(t.note):''}</td><td class="r num">${t.type==='sale'?sumQ(t.lines||[]).replace(/ hũ/,''):q!=null&&q!==''?fq(+q)+(t.type==='prod'?uS(t.p):''):''}</td><td class="r num">${t.type==='sale'?fm(t.total):t.type==='price'?fp(t.p,+t.amount):t.amount!=null?fm(+t.amount):''}</td><td style="white-space:nowrap"><button data-edit="${esc(t.id)}" style="min-width:0;padding:0 8px">Sửa</button> <button data-del="${esc(t.id)}" style="min-width:0;padding:0 8px">${armed===t.id?'Xóa?':'Xóa'}</button></td></tr>`}).join('')}
@@ -541,6 +542,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     chiSel=o.m;$('cNN').value='';$('cNU').value=''}}
   if(await addTx(o)){$('cA').value='';$('cQ').value='';$('cN').value='';render()}return}
  if(b.dataset.edit){etx=b.dataset.edit;etxDrawn=null;armed=null;msg('');renderSo();$('txEd').scrollIntoView({block:'start'});return}
+ if(b.id==='upd'){b.textContent='Đang cập nhật…';try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch{}location.reload();return}
  if(b.id==='eCancel'){etx=null;renderSo();return}
  if(b.id==='eSave'){const t=S.tx[etx];if(!t){etx=null;renderSo();return}const n={...t,date:$('eDate').value||t.date,note:$('eNote').value.trim()};
   if(t.type==='sale'){const os=(t.lines||[]).reduce((s,l)=>s+(+l.amt||0),0);n.lines=(t.lines||[]).map((l,i)=>{const q=num(document.querySelector(`[data-eq="${i}"]`).value),price=l.price??salePrice(l.p,t.date);return{...l,q,price,amt:price*q}}).filter(l=>l.q>0);
@@ -626,7 +628,9 @@ function syInit(){try{M=JSON.parse(localStorage.getItem(LM))||{}}catch{M={}}try{
  if(location.hash.startsWith('#db=')){try{const o=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(/^https:\/\//.test(o.u)&&o.k){SY={url:o.u,key:String(o.k)};saveSy();msg('Đã bật đồng bộ trên máy này.')}}catch{}history.replaceState(null,'',location.pathname+location.search)}
  setSy();syncNow();addEventListener('online',syncNow);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});setInterval(()=>{if(!document.hidden)syncNow()},60000)}
 try{new IntersectionObserver(es=>$('sBar').classList.toggle('near',es[0].isIntersecting)).observe($('sSave'))}catch{}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const VER='16 · 25/12 13:30';
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
+ let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!document.activeElement?.matches?.('input,select,textarea')){done=true;location.reload()}had=true})}
 navigator.storage?.persist?.().catch?.(()=>{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
