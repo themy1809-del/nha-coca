@@ -17,7 +17,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 input,select{font-size:16px;min-height:40px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
-button{min-height:40px;border:0;border-radius:10px;padding:6px 14px;cursor:pointer;background:var(--olt);font-weight:600}
+button{min-height:36px;border:0;border-radius:8px;padding:4px 12px;cursor:pointer;background:var(--olt);font-weight:600;font-size:14px}button.on{background:transparent;box-shadow:inset 0 0 0 1.5px var(--grn);color:var(--grn)}
 button.pri{background:var(--ol);color:#fff}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 label{display:block;font-size:12px;line-height:1.35;color:var(--mut);font-weight:600}
 .num{font-variant-numeric:tabular-nums}.neg{color:var(--red)}.pos{color:var(--grn)}.mut{color:var(--mut);font-size:13px}
@@ -88,8 +88,7 @@ h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
     <div><label for="sOver">Thực thu (nếu giảm giá)</label><input id="sOver" inputmode="numeric" placeholder="để trống = theo giá"></div>
     <div><label for="sNote">Khách / ghi chú</label><input id="sNote"></div>
    </div>
-   <div class="row" style="margin-top:10px"><button id="sBill" style="flex-basis:100%">Tính tiền + QR</button></div>
-   <div class="row" style="margin-top:10px"><button id="sClear">Xóa đơn</button><button class="pri" id="sSave">Lưu đơn</button></div>
+   <div class="row" style="margin-top:10px;flex-wrap:nowrap"><button id="sClear" style="flex:0 0 auto">Xóa</button><button id="sBill" style="flex:0 0 auto" aria-label="Tính tiền và QR">QR</button><button class="pri" id="sSave" style="flex:1 1 auto">Lưu đơn</button></div>
   </div>
  </div>
  <h2 style="margin-top:24px">Đơn gần đây</h2>
@@ -101,7 +100,7 @@ h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
 .ocard .due{font-weight:700;font-size:18px}.ocard .act{display:flex;flex-direction:column;gap:6px}
 @media(max-width:600px){.ocard{grid-template-columns:minmax(0,1fr)}.ocard .act{flex-direction:row}}
 .tag{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;font-weight:700;background:var(--acc);color:#0a1a3c}.tag.late{background:var(--red);color:#fff}.tag.ok{background:var(--grn);color:#fff}.tag.pk{background:#2a6fc9;color:#fff}.tag.no{background:transparent;border:1px solid var(--line);color:var(--mut)}
-.ocard .act{flex-direction:row;flex-wrap:nowrap;gap:6px}.ocard .act button{flex:1 1 auto;min-height:36px;padding:4px 8px;font-size:13px;white-space:nowrap;border-radius:8px}.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--ink);font-weight:600}.chk input{width:22px;height:22px;min-height:0;padding:0;flex:none}
+.ocard .act{flex-direction:row;flex-wrap:nowrap;gap:6px}.ocard .act button{flex:1 1 auto;min-height:32px;padding:2px 8px;font-size:13px;white-space:nowrap;border-radius:8px}.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--ink);font-weight:600}.chk input{width:22px;height:22px;min-height:0;padding:0;flex:none}
 </style>
 <section data-tab="dat">
  <div class="two">
@@ -114,7 +113,7 @@ h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
    <div class="grid" id="oGrid"></div>
    <div id="oSum" style="margin:10px 0"></div>
    <label class="chk" for="oPaid"><input type="checkbox" id="oPaid"> Khách đã thanh toán</label>
-   <div class="row" style="margin-top:6px"><button id="oCancel" hidden>Hủy sửa</button><button class="pri" id="oSave">Lưu đơn đặt</button></div>
+   <div class="row" style="margin-top:6px"><button id="oCancel" hidden style="flex:0 0 auto">Hủy</button><button class="pri" id="oSave">Lưu đơn</button></div>
   </div>
   <details class="box mo" id="oNeedBox" style="align-self:start">
    <summary><b>Cần làm cho đơn chờ giao</b><span class="mut" id="oNeedS"></span></summary>
@@ -202,19 +201,19 @@ h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
   <div class="row"><div><label for="bkBin">Ngân hàng</label><select id="bkBin"></select></div><div id="bkBinXw" style="display:none"><label for="bkBinX">Mã BIN (6 số)</label><input id="bkBinX" inputmode="numeric" maxlength="6"></div>
   <div><label for="bkAcc">Số tài khoản</label><input id="bkAcc" autocomplete="off"></div><div><label for="bkName">Tên chủ tài khoản</label><input id="bkName" autocomplete="off"></div><button class="pri" id="bkSave" style="flex:0 0 auto">Lưu</button></div></div>
  <div class="two">
-  <div><h2>Món, giá bán & công thức</h2><div id="prods"></div><button id="addP" style="margin-top:10px">+ Thêm món mới</button></div>
-  <div><h2>Nguyên liệu & bao bì</h2><div id="mats"></div><button id="addM" style="margin-top:10px">+ Thêm nguyên liệu</button></div>
+  <div><h2>Món, giá bán & công thức</h2><div id="prods"></div><button id="addP" style="margin-top:10px">+ Món</button></div>
+  <div><h2>Nguyên liệu & bao bì</h2><div id="mats"></div><button id="addM" style="margin-top:10px">+ Nguyên liệu</button></div>
  </div>
 </section>
 
 <section data-tab="so">
- <div class="row" style="margin-bottom:10px"><h2 style="flex:3">Sổ giao dịch</h2><button id="csv" style="flex:0 0 auto">Copy CSV (dán vào Excel)</button><button id="bk" style="flex:0 0 auto">Tải file sao lưu</button><button id="rs" style="flex:0 0 auto">Khôi phục từ file</button><input type="file" id="rsf" accept=".json,application/json" hidden></div>
- <p class="mut">Dữ liệu lưu ngay trong trình duyệt của máy này. Hãy tải file sao lưu thường xuyên; muốn chuyển sang máy khác thì mở app ở máy đó rồi bấm Khôi phục từ file.</p>
+ <div class="row" style="margin-bottom:10px"><h2 style="flex:3">Sổ giao dịch</h2><button id="csv" style="flex:0 0 auto">Copy CSV</button><button id="bk" style="flex:0 0 auto">Sao lưu</button><button id="rs" style="flex:0 0 auto">Khôi phục</button><input type="file" id="rsf" accept=".json,application/json" hidden></div>
+ <p class="mut">Dữ liệu lưu ngay trong trình duyệt của máy này. Hãy bấm Sao lưu thường xuyên; muốn chuyển sang máy khác thì mở app ở máy đó rồi bấm Khôi phục.</p>
  <details class="box" id="syBox" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Đồng bộ điện thoại ↔ máy tính: <span id="syS" style="margin-left:6px;font-weight:400"></span></summary>
   <p class="mut">Bật trên từng máy bằng cùng một link và mã. Sau đó nhập ở máy nào, máy kia tự nhận (cần mạng). Link và mã lấy từ Apps Script đồng bộ của bạn.</p>
   <div class="row"><div style="flex-basis:260px"><label for="syUrl">Link Apps Script (…/exec)</label><input id="syUrl" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
    <div><label for="syKey">Mã đồng bộ</label><input id="syKey" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
-  <div class="row" style="margin-top:10px"><button class="pri" id="syOn">Lưu &amp; đồng bộ ngay</button><button id="syLink">Copy link cài cho máy khác</button><button id="syOff">Tắt trên máy này</button></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="syOn">Đồng bộ</button><button id="syLink">Copy link</button><button id="syOff">Tắt</button></div>
  </details>
  <div class="scroll"><table id="ledger"></table></div>
 </section>
@@ -226,7 +225,7 @@ h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
 #bill .row{margin-top:10px;position:sticky;bottom:8px}
 </style>
 <div id="bill" hidden role="dialog" aria-label="Phiếu tính tiền"><div class="in"><canvas id="billCv"></canvas>
- <div class="row"><button id="billClose">Đóng</button><button class="pri" id="billShare">Gửi / lưu ảnh</button></div></div></div>
+ <div class="row"><button id="billClose">Đóng</button><button class="pri" id="billShare">Gửi / lưu</button></div></div></div>
 
 <style>
 details.mo>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:44px}
@@ -251,7 +250,7 @@ td.num,th.r{white-space:nowrap}
  .tot{font-size:28px;margin:4px 0}
  .row{gap:6px}.row>*{flex-basis:120px}
  #oGrid>div{display:flex}#oGrid label{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;width:100%}
- .ocard{grid-template-columns:64px minmax(0,1fr);gap:8px}.ocard .act{grid-column:1/-1;flex-direction:row}.ocard .act{gap:4px}.ocard .act button{flex:1 1 auto;padding:4px 4px;font-size:12px}
+ .ocard{grid-template-columns:64px minmax(0,1fr);gap:8px}.ocard .act{grid-column:1/-1;flex-direction:row}.ocard .act{gap:4px}.ocard .act button{flex:1 1 auto;padding:2px 4px;font-size:13px;min-height:32px}
  .kpis{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:10px}.kpi b{font-size:18px;white-space:nowrap}.kpi span{font-size:12px}
  table{font-size:13px}th,td{padding:7px 4px}
  [data-pid] .row>*{flex-basis:84px}
@@ -382,7 +381,7 @@ function renderSale(){const d=$('sDate').value||today();
   return `<tr><td>${dmyH(t.date)}</td><td>${(t.lines||[]).map(l=>esc(S.products[l.p]?.name||'?')+' ×'+l.q).join(', ')}${t.note?' · '+esc(t.note):''}</td><td class="r num">${fm(t.total)}</td><td class="r num ${cls(t.total-c)}">${fm(t.total-c)}</td><td><button data-bill="${esc(t.id)}" style="min-width:52px;padding:0 8px" aria-label="Phiếu tính tiền và QR">QR</button></td></tr>`}).join('')}
 function oTotal(lines,d){return lines.reduce((s,l)=>s+salePrice(l.p,d)*(+l.q||0),0)}
 function renderDat(){const t=today();if(editId&&!S.orders[editId])editId=null;
- $('oTitle').textContent=editId?(S.orders[editId].status==='done'?'Sửa đơn đã giao của ':'Sửa đơn của ')+(S.orders[editId].cust||'khách lẻ'):'Nhận đơn đặt trước';$('oSave').textContent=editId?'Lưu thay đổi':'Lưu đơn đặt';$('oCancel').hidden=!editId;
+ $('oTitle').textContent=editId?(S.orders[editId].status==='done'?'Sửa đơn đã giao của ':'Sửa đơn của ')+(S.orders[editId].cust||'khách lẻ'):'Nhận đơn đặt trước';$('oSave').textContent=editId?'Lưu thay đổi':'Lưu đơn';$('oCancel').hidden=!editId;
  if(!document.activeElement?.closest?.('#oGrid'))$('oGrid').innerHTML=prods().filter(([,p])=>p.active!==false).map(([id,p])=>`<div><label>${esc(p.name)} · ${fm(salePrice(id,t))}<input data-oq="${esc(id)}" inputmode="numeric" value="${oq[id]||''}" placeholder="0"></label></div>`).join('');
  const ln=Object.entries(oq).filter(([p,q])=>q>0&&S.products[p]).map(([p,q])=>({p,q})),n=ln.reduce((s,l)=>s+l.q,0);
  $('oSum').innerHTML=`<div class="kv"><span>Tổng</span><b class="num">${fq(n)} hũ · ${fm(oTotal(ln,t))}</b></div>`;
@@ -398,9 +397,9 @@ function renderDat(){const t=today();if(editId&&!S.orders[editId])editId=null;
  const open=orders().filter(o=>o.status!=='done');
  $('oList').innerHTML=open.length?open.map(o=>`<div class="ocard"><div><div class="due num">${dmy(o.due).slice(0,5)}</div>${o.due<t?'<span class="tag late">trễ</span>':o.due===t?'<span class="tag">hôm nay</span>':''}</div>
   <div><b>${esc(o.cust||'Khách lẻ')}</b> ${o.paid?'<span class="tag ok">đã thanh toán</span>':'<span class="tag no">chưa thanh toán</span>'}${o.packed?' <span class="tag pk">đã soạn</span>':''}${o.phone?'<br>'+esc(o.phone):''}<br>${o.addr?esc(o.addr)+'<br>':''}${(o.lines||[]).map(l=>esc(S.products[l.p]?.name||'?')+' ×'+fq(+l.q)).join(', ')} · <b class="num">${fm(oTotal(o.lines||[],t))}</b>${o.note?'<br><span class="mut">'+esc(o.note)+'</span>':''}</div>
-  <div class="act"><button data-oedit="${esc(o.id)}">Sửa</button><button data-opaid="${esc(o.id)}">${o.paid?'Bỏ thanh toán':'Đã thanh toán'}</button><button data-obill="${esc(o.id)}" aria-label="Phiếu tính tiền và QR">QR</button><button data-opack="${esc(o.id)}">${o.packed?'Bỏ soạn':'Đã soạn'}</button><button class="pri" data-done="${esc(o.id)}">Đã giao</button><button data-odel="${esc(o.id)}">${armedO===o.id?'Xóa?':'Xóa'}</button></div></div>`).join(''):'<p class="mut">Chưa có đơn nào.</p>';
+  <div class="act"><button data-oedit="${esc(o.id)}">Sửa</button><button data-opaid="${esc(o.id)}" class="${o.paid?'on':''}" aria-pressed="${!!o.paid}" aria-label="${o.paid?'Bỏ đánh dấu đã thanh toán':'Đánh dấu đã thanh toán'}">${o.paid?'✓ Thu':'Thu'}</button><button data-obill="${esc(o.id)}" aria-label="Phiếu tính tiền và QR">QR</button><button data-opack="${esc(o.id)}" class="${o.packed?'on':''}" aria-pressed="${!!o.packed}" aria-label="${o.packed?'Bỏ đánh dấu đã soạn':'Đánh dấu đã soạn xong'}">${o.packed?'✓ Soạn':'Soạn'}</button><button class="pri" data-done="${esc(o.id)}" aria-label="Đã giao">Giao</button><button data-odel="${esc(o.id)}">${armedO===o.id?'Xóa?':'Xóa'}</button></div></div>`).join(''):'<p class="mut">Chưa có đơn nào.</p>';
  {const un=orders().filter(o=>!o.paid),v=un.reduce((s,o)=>s+oTotal(o.lines||[],t),0);$('oDebt').textContent=un.length?'Chưa thanh toán: '+un.length+' đơn · '+fm(v)+' (tính cả đơn đã giao)':orders().length?'Tất cả đơn đã thanh toán.':''}
- $('oDone').innerHTML='<tr><th>Giao</th><th>Khách</th><th>Món</th><th>Sửa · Về chờ giao · Thanh toán</th></tr>'+orders().filter(o=>o.status==='done').reverse().map(o=>`<tr><td>${dmy(o.doneDate||o.due).slice(0,5)}</td><td>${esc(o.cust||'')}</td><td>${(o.lines||[]).map(l=>esc(S.products[l.p]?.name||'?')+' ×'+fq(+l.q)).join(', ')}</td><td><button data-oedit="${esc(o.id)}" style="padding:0 10px;min-width:0;min-height:36px;font-size:13px">Sửa</button> <button data-oback="${esc(o.id)}" style="padding:0 10px;min-width:0;min-height:36px;font-size:13px">${armedO==='b'+o.id?'Chắc chắn?':'Về chờ giao'}</button> <button data-opaid="${esc(o.id)}" style="padding:0 10px;min-width:0;min-height:36px">${o.paid?'<span class="tag ok">đã thanh toán</span>':'<span class="tag no">chưa thanh toán</span>'}</button></td></tr>`).join('')}
+ $('oDone').innerHTML='<tr><th>Giao</th><th>Khách</th><th>Món</th><th>Thao tác</th></tr>'+orders().filter(o=>o.status==='done').reverse().map(o=>`<tr><td>${dmy(o.doneDate||o.due).slice(0,5)}</td><td>${esc(o.cust||'')}</td><td>${(o.lines||[]).map(l=>esc(S.products[l.p]?.name||'?')+' ×'+fq(+l.q)).join(', ')}</td><td style="white-space:nowrap"><button data-oedit="${esc(o.id)}" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">Sửa</button> <button data-oback="${esc(o.id)}" aria-label="Chuyển về chờ giao" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">${armedO==='b'+o.id?'Chắc?':'↩ Chờ'}</button> <button data-opaid="${esc(o.id)}" class="${o.paid?'on':''}" aria-pressed="${!!o.paid}" aria-label="${o.paid?'Bỏ đánh dấu đã thanh toán':'Đánh dấu đã thanh toán'}" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">${o.paid?'✓ Thu':'Thu'}<span hidden>${o.paid?'<span class="tag ok">đã thanh toán</span>':'<span class="tag no">chưa thanh toán</span>'}</span></button></td></tr>`).join('')}
 function renderSx(){const sel=$('xP').value;$('xP').innerHTML=prodOpts(sel);const pid=$('xP').value,d=$('xDate').value||today(),p=S.products[pid];
  if(p&&!$('xQ').value)$('xQ').placeholder='mẻ chuẩn '+(p.jars||0)+' hũ';
  const jc=jarCost(pid,d),q=num($('xQ').value)||+p?.jars||0;
@@ -430,7 +429,7 @@ function renderMon(){const mo=mats().map(([id,m])=>[id,m.name]);
   <div><label>Đang bán</label><select data-f="active"><option value="1">Có</option><option value="0"${p.active===false?' selected':''}>Ngừng</option></select></div></div>
   <div class="row" style="margin-top:8px"><div><label>Giá bán hiện tại: <b>${fm(salePrice(id,today()))}</b> · Giá mới</label><input data-f="np" inputmode="numeric"></div><div><label>Áp dụng từ</label><input type="date" data-f="nd" value="${today()}"></div></div>
   <h3 style="margin-top:12px">Công thức 1 mẻ</h3><div data-rec>${(p.recipe||[]).map(r=>recRow(r,mo)).join('')}</div>
-  <div class="row" style="margin-top:8px"><button data-addrec>+ Dòng nguyên liệu</button><button class="pri" data-savep>Lưu món</button></div>
+  <div class="row" style="margin-top:8px"><button data-addrec>+ Dòng</button><button class="pri" data-savep>Lưu món</button></div>
   <p class="mut">Cost/hũ hiện tại: ${fm(jarCost(id,today()).c)}</p></details>`).join('');
  $('mats').innerHTML=mats().map(([id,m])=>`<details class="box mo" style="margin-bottom:10px" data-mid="${esc(id)}"${moOpen(id)}><summary><b>${esc(m.name)}</b><span class="mut num">${(()=>{const x=matPrice(id);return x.src==='none'?'chưa có giá':fm(x.p)+'/'+esc(m.unit)})()}</span></summary><div class="row">
   <div style="flex-basis:180px"><label>Tên</label><input data-f="name" value="${esc(m.name)}"></div><div style="flex-basis:80px"><label>ĐVT</label><input data-f="unit" value="${esc(m.unit)}"></div>
@@ -564,7 +563,7 @@ function start(d){d=d||{};tab=d.tab||'ban';cart=d.cart||{};oq=d.oq||{};editId=d.
 const LS='nhacoca-data-v1',SEED={products:{},materials:{},tx:{},orders:{}};
 function save(){try{localStorage.setItem(LS,JSON.stringify(S));return true}catch(e){msg('Trình duyệt không cho lưu dữ liệu: '+(e?.message||e));return false}}
 function load(o){for(const c of['products','materials','tx','orders','settings'])S[c]=(o&&typeof o[c]==='object'&&o[c])||{}}
-function connect(){let o=null;try{o=JSON.parse(localStorage.getItem(LS))}catch{}load(o||SEED);if(!Object.keys(S.products).length)msg('Chưa có dữ liệu. Vào tab Sổ, bấm Khôi phục từ file và chọn file sao lưu, hoặc thêm món ở tab Món & NL.');
+function connect(){let o=null;try{o=JSON.parse(localStorage.getItem(LS))}catch{}load(o||SEED);if(!Object.keys(S.products).length)msg('Chưa có dữ liệu. Vào tab Sổ, bấm Khôi phục và chọn file sao lưu, hoặc thêm món ở tab Món & NL.');
  db={doc:p=>{const[c,id]=p.split('/');return{set:async v=>{S[c][id]=v;if(!save())throw new Error('không lưu được');touch(p)},delete:async()=>{delete S[c][id];save();touch(p,1)}}}};render();syInit()}
 /* ---------- đồng bộ giữa các máy ---------- */
 const COLS=['products','materials','tx','orders','settings'],LM=LS+'-meta',LC='nhacoca-sync';let M={},SY=null,syT=null,syBusy=false,syAgain=false,syErr='';
