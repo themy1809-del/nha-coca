@@ -15,7 +15,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
-button,input,select{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}.row>*{min-width:0}
 input,select{font-size:16px;min-height:40px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
 button{min-height:36px;border:0;border-radius:8px;padding:4px 12px;cursor:pointer;background:var(--olt);font-weight:600;font-size:14px}button.on{background:transparent;box-shadow:inset 0 0 0 1.5px var(--grn);color:var(--grn)}
 button.pri{background:var(--ol);color:#fff}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
@@ -564,9 +564,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(pb&&b.hasAttribute('data-savep')){const id=pb.dataset.pid,g=f=>pb.querySelector(`[data-f=${f}]`).value;const o={...S.products[id],name:g('name').trim()||'Món mới',jars:num(g('jars')),active:g('active')==='1',unit:g('unit')==='g'?'g':'',
   recipe:[...pb.querySelectorAll('[data-r]')].map(r=>({m:r.querySelector('[data-rm]').value,q:num(r.querySelector('[data-rq]').value)})).filter(r=>r.q>0)};
   const np=num(g('np')),was=S.products[id]?.unit||'';
-  if(o.unit!==was){const usedTx=Object.values(S.tx).some(t=>(t.type==='prod'&&t.p===id)||(t.type==='sale'&&(t.lines||[]).some(l=>l.p===id)))||Object.values(S.orders).some(x=>(x.lines||[]).some(l=>l.p===id));
-   if(usedTx){msg('Món này đã có đơn bán, mẻ hoặc đơn đặt ghi theo '+(was==='g'?'gram':'hũ')+', nên không đổi cách bán được. Hãy bấm + Món để tạo món mới bán theo '+(o.unit==='g'?'gram':'hũ')+'.');return}
-   if(!np){msg('Đổi cách bán thì nhập luôn giá mới'+(o.unit==='g'?' cho 100 g':' cho 1 hũ')+' và số '+(o.unit==='g'?'gram':'hũ')+' / mẻ, rồi bấm Lưu món.');return}}
+  if(o.unit!==was){const usedTx=Object.values(S.tx).some(t=>(t.type==='prod'&&t.p===id)||(t.type==='sale'&&(t.lines||[]).some(l=>l.p===id)))||Object.values(S.orders).some(x=>(x.lines||[]).some(l=>l.p===id)),tg=o.unit==='g';
+   if(!np||!o.jars){armed=null;msg('Để đổi sang bán theo '+(tg?'gram':'hũ')+': nhập số '+(tg?'gram':'hũ')+' làm ra của 1 mẻ và Giá mới'+(tg?' cho 100 g':' cho 1 hũ')+', rồi bấm Lưu món.');return}
+   if(usedTx&&armed!=='u'+id){armed='u'+id;msg('Món này đã có mẻ, đơn bán hoặc đơn đặt. Khi đổi, các số lượng đã ghi của món này sẽ được hiểu là '+(tg?'GRAM':'HŨ')+' và giá cũ được thay bằng giá mới. Tiền các đơn đã bán giữ nguyên. Nếu đúng, bấm Lưu món lần nữa.');return}
+   armed=null;for(const t of Object.values(S.tx))if(t.type==='price'&&t.p===id){const n={...t,amount:tg?np/100:np};S.tx[t.id]=n;await put('tx',t.id,n)}}
   S.products[id]=o;await put('products',id,o);if(np)await addTx({type:'price',date:g('nd')||today(),p:id,amount:o.unit==='g'?np/100:np,note:''});document.activeElement?.blur();renderMon();msg('Đã lưu món.');return}
  const mb=b.closest('[data-mid]');
  if(mb&&b.hasAttribute('data-khend')){const id=mb.dataset.mid;if(armed!=='k'+id){armed='k'+id;renderMon();return}armed=null;
@@ -638,7 +639,7 @@ function syInit(){try{M=JSON.parse(localStorage.getItem(LM))||{}}catch{M={}}try{
  if(location.hash.startsWith('#db=')){try{const o=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(/^https:\/\//.test(o.u)&&o.k){SY={url:o.u,key:String(o.k)};saveSy();msg('Đã bật đồng bộ trên máy này.')}}catch{}history.replaceState(null,'',location.pathname+location.search)}
  setSy();syncNow();addEventListener('online',syncNow);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});setInterval(()=>{if(!document.hidden)syncNow()},60000)}
 try{new IntersectionObserver(es=>$('sBar').classList.toggle('near',es[0].isIntersecting)).observe($('sSave'))}catch{}
-const VER='17 · 25/12 13:45';
+const VER='18 · 25/12 13:55';
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!document.activeElement?.matches?.('input,select,textarea')){done=true;location.reload()}had=true})}
 navigator.storage?.persist?.().catch?.(()=>{});
