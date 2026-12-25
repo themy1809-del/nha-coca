@@ -138,14 +138,13 @@ h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
    <div class="row">
     <div><label for="xDate">Ngày làm</label><input type="date" id="xDate"></div>
     <div><label for="xP">Món</label><select id="xP"></select></div>
-    <div><label for="xQ">Số lượng làm ra (hũ hoặc gram)</label><input id="xQ" inputmode="numeric"></div>
+    <div><label for="xQ" id="xQL">Số lượng làm ra</label><input id="xQ" inputmode="numeric"></div>
    </div>
    <div id="xPrev" style="margin:12px 0"></div>
    <button class="pri" id="xSave">Lưu mẻ</button>
-   <p class="mut">Cost mẻ được chốt theo giá bình quân các lần mua tính đến ngày làm. Mua sau ngày này không làm đổi cost mẻ cũ.</p>
   </div>
   <div class="box"><h3>Tồn thành phẩm</h3><div id="stock"></div>
-   <div class="row" style="margin-top:10px"><div><label for="aP">Chỉnh tồn theo thực tế</label><select id="aP"></select></div><div style="flex-basis:90px"><label for="aQ">Còn thực tế</label><input id="aQ" inputmode="decimal" placeholder="0"></div><button id="aSave" style="flex:0 0 auto">Chỉnh</button></div>
+   <div class="row" style="margin-top:10px"><div><label for="aP">Chỉnh tồn theo thực tế</label><select id="aP"></select></div><div style="flex-basis:90px"><label for="aQ" id="aQL">Còn thực tế</label><input id="aQ" inputmode="decimal" placeholder="0"></div><button id="aSave" style="flex:0 0 auto">Chỉnh</button></div>
    <p class="mut">Tồn = đã làm − đã bán. Nếu mẻ ra ít hơn số đã ghi, có hũ hư, ăn thử hoặc tặng, nhập số còn thực tế để app sửa lại tồn.</p></div>
  </div>
  <h2 style="margin-top:24px">Các mẻ đã làm</h2>
@@ -386,7 +385,7 @@ function billLines(ls,d){return ls.map(l=>{const price=l.price??salePrice(l.p,d)
 /* ---------- vẽ ---------- */
 function nav(){if(tab!=='ban')$('sBar').hidden=true;$('nav').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" aria-current="${k===tab}">${t}</button>`).join('');
  document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===tab))}
-function prodOpts(sel){return prods().map(([id,p])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(p.name)}</option>`).join('')}
+function prodOpts(sel){return prods().map(([id,p])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(p.name)}${p.unit==='g'?' (gram)':''}</option>`).join('')}
 function renderSale(){const d=$('sDate').value||today();
  $('pgrid').innerHTML=prods().filter(([,p])=>p.active!==false).map(([id,p])=>{const pr=salePrice(id,d),c=jarCost(id,d).c,q=cart[id]||0;
   return `<button class="pbtn${q?' in':''}" data-add="${esc(id)}"><b>${esc(p.name)}</b><span class="pr num">${pr?fp(id,pr):'chưa có giá'}</span><span class="mut num">cost ${fm(c*kU(id))} · lãi ${fm((pr-c)*kU(id))}</span>${q?`<span class="q">${q}${isG(id)?'g':''}</span>`:''}</button>`}).join('')||'<p class="mut">Chưa có món. Thêm ở tab Món & NL.</p>';
@@ -403,7 +402,7 @@ function renderSale(){const d=$('sDate').value||today();
 function oTotal(lines,d){return lines.reduce((s,l)=>s+salePrice(l.p,d)*(+l.q||0),0)}
 function renderDat(){const t=today();if(editId&&!S.orders[editId])editId=null;
  $('oTitle').textContent=editId?(S.orders[editId].status==='done'?'Sửa đơn đã giao của ':'Sửa đơn của ')+(S.orders[editId].cust||'khách lẻ'):'Nhận đơn đặt trước';$('oSave').textContent=editId?'Lưu thay đổi':'Lưu đơn';$('oCancel').hidden=!editId;
- if(!document.activeElement?.closest?.('#oGrid'))$('oGrid').innerHTML=prods().filter(([,p])=>p.active!==false).map(([id,p])=>`<div><label>${esc(p.name)} · ${fp(id,salePrice(id,t))}<input data-oq="${esc(id)}" inputmode="numeric" value="${oq[id]||''}" placeholder="${isG(id)?'số gram':'0'}"></label></div>`).join('');
+ if(!document.activeElement?.closest?.('#oGrid'))$('oGrid').innerHTML=prods().filter(([,p])=>p.active!==false).map(([id,p])=>`<div><label>${esc(p.name)}${isG(id)?' (gram)':''} · ${fp(id,salePrice(id,t))}<input data-oq="${esc(id)}" inputmode="numeric" value="${oq[id]||''}" placeholder="${isG(id)?'số gram':'0'}"></label></div>`).join('');
  const ln=Object.entries(oq).filter(([p,q])=>q>0&&S.products[p]).map(([p,q])=>({p,q})),n=ln.reduce((s,l)=>s+l.q,0);
  $('oSum').innerHTML=`<div class="kv"><span>Tổng</span><b class="num">${sumQ(ln)} · ${fm(oTotal(ln,t))}</b></div>`;
  const dq={};for(const o of orders())if(o.status!=='done')(dq[o.due||'']??=[]).push(...(o.lines||[]));
@@ -422,11 +421,11 @@ function renderDat(){const t=today();if(editId&&!S.orders[editId])editId=null;
  {const un=orders().filter(o=>!o.paid),v=un.reduce((s,o)=>s+oTotal(o.lines||[],t),0);$('oDebt').textContent=un.length?'Chưa thanh toán: '+un.length+' đơn · '+fm(v)+' (tính cả đơn đã giao)':orders().length?'Tất cả đơn đã thanh toán.':''}
  $('oDone').innerHTML='<tr><th>Giao</th><th>Khách</th><th>Món</th><th>Thao tác</th></tr>'+orders().filter(o=>o.status==='done').reverse().map(o=>`<tr><td>${dmy(o.doneDate||o.due).slice(0,5)}</td><td>${esc(o.cust||'')}</td><td>${(o.lines||[]).map(lq).join(', ')}</td><td style="white-space:nowrap"><button data-oedit="${esc(o.id)}" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">Sửa</button> <button data-oback="${esc(o.id)}" aria-label="Chuyển về chờ giao" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">${armedO==='b'+o.id?'Chắc?':'↩ Chờ'}</button> <button data-opaid="${esc(o.id)}" class="${o.paid?'on':''}" aria-pressed="${!!o.paid}" aria-label="${o.paid?'Bỏ đánh dấu đã thanh toán':'Đánh dấu đã thanh toán'}" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">${o.paid?'✓ Thu':'Thu'}<span hidden>${o.paid?'<span class="tag ok">đã thanh toán</span>':'<span class="tag no">chưa thanh toán</span>'}</span></button></td></tr>`).join('')}
 function renderSx(){const sel=$('xP').value;$('xP').innerHTML=prodOpts(sel);const pid=$('xP').value,d=$('xDate').value||today(),p=S.products[pid];
- if(p&&!$('xQ').value)$('xQ').placeholder='mẻ chuẩn '+(p.jars||0)+' '+uN(pid);
+ $('xQL').textContent='Số '+(isG(pid)?'gram':'hũ')+' làm ra';if(p&&!$('xQ').value)$('xQ').placeholder='mẻ chuẩn '+(p.jars||0)+' '+uN(pid);
  const jc=jarCost(pid,d),q=num($('xQ').value)||+p?.jars||0;
  $('xPrev').innerHTML=p?`<div class="kv"><span>Cost/${isG(pid)?'100g':'hũ'} mẻ này</span><b class="num">${fm(jc.c*kU(pid))}</b></div><div class="kv"><span>Giá trị mẻ (${fq(q)} ${uN(pid)})</span><span class="num">${fm(jc.c*q)}</span></div>${jc.miss.length?`<div class="mut neg">Thiếu giá: ${jc.miss.map(esc).join(', ')}, nên cost đang thấp hơn thực tế.</div>`:''}`:'';
  const R=report();
- $('stock').innerHTML=prods().map(([id,p])=>{const x=R.prod[id]||{made:0,sold:0};return `<div class="kv"><span>${esc(p.name)}<br><span class="mut num" style="font-size:12px">làm ${fq(x.mk||0)} · bán ${fq(x.sold)}${x.adj?' · chỉnh '+(x.adj>0?'+':'')+fq(x.adj):''}</span></span><b class="num ${cls(x.made-x.sold)}">${fq(x.made-x.sold)} ${uN(id)}</b></div>`}).join('');{const s=$('aP').value;$('aP').innerHTML=prodOpts(s)}
+ $('stock').innerHTML=prods().map(([id,p])=>{const x=R.prod[id]||{made:0,sold:0};return `<div class="kv"><span>${esc(p.name)}<br><span class="mut num" style="font-size:12px">làm ${fq(x.mk||0)} · bán ${fq(x.sold)}${x.adj?' · chỉnh '+(x.adj>0?'+':'')+fq(x.adj):''}</span></span><b class="num ${cls(x.made-x.sold)}">${fq(x.made-x.sold)} ${uN(id)}</b></div>`}).join('');{const s=$('aP').value;$('aP').innerHTML=prodOpts(s);$('aQL').textContent='Còn thực tế ('+uN($('aP').value)+')'}
  $('batches').innerHTML='<tr><th>Ngày</th><th>Món</th><th class="r">SL</th><th class="r">Cost</th><th class="r">Giá trị</th></tr>'+txs().filter(t=>t.type==='prod').reverse().map(t=>{const c=jarCost(t.p,t.date).c;
   return `<tr><td>${dmyH(t.date)}</td><td>${esc(S.products[t.p]?.name||'?')}</td><td class="r num">${fq(+t.qty)}${uS(t.p)}</td><td class="r num">${fp(t.p,c)}</td><td class="r num">${fm(c*t.qty)}</td></tr>`}).join('')}
 function renderChi(){const sel=chiSel||$('cM').value;chiSel=null;$('cM').innerHTML=mats().map(([id,m])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(m.name)}${m.group==='bb'?' (bao bì)':isKh(id)?' (chi khác)':''}</option>`).join('')+`<option value="__new"${sel==='__new'?' selected':''}>+ Món mới (chưa có)…</option>`;
@@ -596,7 +595,7 @@ document.addEventListener('change',e=>{const k=e.target?.dataset?.cq;if(!k)retur
 document.addEventListener('focusin',e=>{if(e.target?.dataset?.cq)e.target.select()});
 $('bkBin').addEventListener('change',()=>{$('bkBinXw').style.display=$('bkBin').value==='x'?'':'none'});
 for(const id of['sDate','sOver'])$(id).addEventListener('input',()=>{renderSale();snap()});
-for(const id of['xP','xDate','xQ'])$(id).addEventListener('input',()=>renderSx());
+$('aP').addEventListener('input',()=>renderSx());for(const id of['xP','xDate','xQ'])$(id).addEventListener('input',()=>renderSx());
 for(const id of['cType','cM','cQ','cA','cNU'])$(id).addEventListener('input',()=>renderChi());
 
 $('rsf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -639,7 +638,7 @@ function syInit(){try{M=JSON.parse(localStorage.getItem(LM))||{}}catch{M={}}try{
  if(location.hash.startsWith('#db=')){try{const o=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(/^https:\/\//.test(o.u)&&o.k){SY={url:o.u,key:String(o.k)};saveSy();msg('Đã bật đồng bộ trên máy này.')}}catch{}history.replaceState(null,'',location.pathname+location.search)}
  setSy();syncNow();addEventListener('online',syncNow);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});setInterval(()=>{if(!document.hidden)syncNow()},60000)}
 try{new IntersectionObserver(es=>$('sBar').classList.toggle('near',es[0].isIntersecting)).observe($('sSave'))}catch{}
-const VER='18 · 25/12 13:55';
+const VER='19 · 25/12 14:05';
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!document.activeElement?.matches?.('input,select,textarea')){done=true;location.reload()}had=true})}
 navigator.storage?.persist?.().catch?.(()=>{});
