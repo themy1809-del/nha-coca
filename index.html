@@ -166,7 +166,7 @@ h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
    <div class="row" id="cNewRow" style="display:none">
     <div><label for="cNN">Tên món mới</label><input id="cNN" autocomplete="off"></div>
     <div><label for="cNU">Đơn vị (kg, lít, cái…)</label><input id="cNU" autocomplete="off"></div>
-    <div><label for="cNG">Nhóm</label><select id="cNG"><option value="nl">Nguyên liệu</option><option value="bb">Bao bì</option><option value="kh">Chi khác (không tính cost)</option></select></div>
+    <div><label for="cNG">Nhóm</label><select id="cNG"><option value="nl">Nguyên liệu</option><option value="bb">Bao bì</option><option value="kh">Chi khác / chia đều theo hũ</option></select></div>
    </div>
    <div class="row">
     <div><label for="cA">Số tiền</label><input id="cA" inputmode="numeric"></div>
@@ -292,7 +292,8 @@ const TL={sale:'Bán hàng',prod:'Sản xuất',buy:'Mua NL/bao bì',invest:'Chi
 const msg=t=>{const m=$('msg');m.textContent=t||'';m.style.display=t?'block':'none'};
 const prods=()=>Object.entries(S.products).sort((a,b)=>(a[1].order??99)-(b[1].order??99));
 const mats=()=>Object.entries(S.materials).sort((a,b)=>(a[1].order??99)-(b[1].order??99));
-const isKh=mid=>S.materials[mid]?.group==='kh';
+const pj=m=>m.group==='bb'?+m.perJar||0:m.group==='kh'&&+m.spread>0?1/m.spread:0;
+const isKh=mid=>{const m=S.materials[mid];return m?.group==='kh'&&!(+m.spread>0)};
 const txs=()=>Object.values(S.tx).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));
 const isG=pid=>S.products[pid]?.unit==='g',kU=pid=>isG(pid)?100:1,uN=pid=>isG(pid)?'g':'hũ',uS=pid=>isG(pid)?' g':'';
 const fp=(pid,v)=>fm(v*kU(pid))+(isG(pid)?'/100g':'');
@@ -304,7 +305,7 @@ function matPrice(mid,date){let a=0,q=0;for(const t of Object.values(S.tx))if(t.
  if(q>0)return{p:a/q,src:'buy'};const m=S.materials[mid];if(m&&+m.refQty>0&&+m.refAmt>0)return{p:m.refAmt/m.refQty,src:'ref'};return{p:0,src:'none'}}
 function jarCost(pid,date){const p=S.products[pid];if(!p)return{c:0,miss:[]};let nl=0;const miss=[];
  for(const r of p.recipe||[]){const x=matPrice(r.m,date);if(x.src==='none')miss.push(S.materials[r.m]?.name||'?');nl+=(+r.q||0)*x.p}
- let bb=0;if(p.unit!=='g')for(const[id,m]of mats())if(m.group==='bb'&&+m.perJar>0){const x=matPrice(id,date);if(x.src==='none')miss.push(m.name);bb+=m.perJar*x.p}
+ let bb=0;if(p.unit!=='g')for(const[id,m]of mats())if(pj(m)>0){const x=matPrice(id,date);if(x.src==='none')miss.push(m.name);bb+=pj(m)*x.p}
  const j=+p.jars||0;return{c:j?nl/j+bb:0,nl,bb,batch:nl+bb*j,miss}}
 function salePrice(pid,date){let best=null;for(const t of txs())if(t.type==='price'&&t.p===pid&&t.date<=date)best=t;return best?+best.amount:0}
 function saleCost(pid,date){let v=0,q=0;for(const t of Object.values(S.tx))if(t.type==='prod'&&t.p===pid&&t.date<=date){v+=jarCost(pid,t.date).c*(+t.qty||0);q+=+t.qty||0}
@@ -320,15 +321,15 @@ function report(){const R={rev:0,cogs:0,von:0,buy:0,invest:0,other:0,month:{},pr
  R.chi=R.buy+R.invest+R.other;R.gross=R.rev-R.cogs;R.op=R.gross-R.other;R.cash=R.von+R.rev-R.chi;
  const used={};for(const t of Object.values(S.tx))if(t.type==='prod'){const p=S.products[t.p];if(!p)continue;const jars=+t.qty||0,b=+p.jars?jars/p.jars:0;
   for(const r of p.recipe||[])used[r.m]=(used[r.m]||0)+(+r.q||0)*b;
-  if(p.unit!=='g')for(const[id,m]of mats())if(m.group==='bb'&&+m.perJar>0)used[id]=(used[id]||0)+m.perJar*jars}
- R.inv=mats().filter(([,m])=>m.group!=='kh').map(([id,m])=>{let bq=0;for(const t of Object.values(S.tx))if(t.type==='buy'&&t.m===id)bq+=+t.qty||0;const u=used[id]||0,pr=matPrice(id);return{id,m,bq,u,left:bq-u,pr,val:(bq-u)*pr.p}});
+  if(p.unit!=='g')for(const[id,m]of mats())if(pj(m)>0)used[id]=(used[id]||0)+pj(m)*jars}
+ R.inv=mats().filter(([id])=>!isKh(id)).map(([id,m])=>{let bq=0;for(const t of Object.values(S.tx))if(t.type==='buy'&&t.m===id)bq+=+t.qty||0;const u=used[id]||0,pr=matPrice(id);return{id,m,bq,u,left:bq-u,pr,val:(bq-u)*pr.p}});
  R.invVal=R.inv.reduce((s,x)=>s+(x.left>0?x.val:0),0);return R}
 
 function orders(){return Object.values(S.orders).sort((a,b)=>(a.due||'')<(b.due||'')?-1:(a.due||'')>(b.due||'')?1:(a.at||0)-(b.at||0))}
 function needs(days){const R=report(),np={},req={};for(const o of orders())if(o.status!=='done'&&(!days||!days.length||days.includes(o.due)))for(const l of o.lines||[])np[l.p]=(np[l.p]||0)+(+l.q||0);
  const rows=prods().filter(([id])=>np[id]).map(([id,p])=>{const x=R.prod[id]||{made:0,sold:0},st=Math.max(0,x.made-x.sold),mk=Math.max(0,np[id]-st);
   if(mk>0){const b=+p.jars?mk/p.jars:0;for(const r of p.recipe||[])req[r.m]=(req[r.m]||0)+(+r.q||0)*b;
-   if(p.unit!=='g')for(const[mid,m]of mats())if(m.group==='bb'&&+m.perJar>0)req[mid]=(req[mid]||0)+m.perJar*mk}
+   if(p.unit!=='g')for(const[mid,m]of mats())if(pj(m)>0)req[mid]=(req[mid]||0)+pj(m)*mk}
   return{id,p,need:np[id],st,mk}});
  const mat=R.inv.filter(x=>req[x.id]).map(x=>{const have=Math.max(0,x.left),lack=Math.max(0,req[x.id]-have);return{...x,req:req[x.id],have,lack}});return{rows,mat}}
 
@@ -414,7 +415,7 @@ function renderSx(){const sel=$('xP').value;$('xP').innerHTML=prodOpts(sel);cons
  $('stock').innerHTML=prods().map(([id,p])=>{const x=R.prod[id]||{made:0,sold:0};return `<div class="kv"><span>${esc(p.name)}</span><b class="num ${cls(x.made-x.sold)}">${fq(x.made-x.sold)} ${uN(id)}</b></div>`}).join('');
  $('batches').innerHTML='<tr><th>Ngày</th><th>Món</th><th class="r">SL</th><th class="r">Cost</th><th class="r">Giá trị</th></tr>'+txs().filter(t=>t.type==='prod').reverse().map(t=>{const c=jarCost(t.p,t.date).c;
   return `<tr><td>${dmyH(t.date)}</td><td>${esc(S.products[t.p]?.name||'?')}</td><td class="r num">${fq(+t.qty)}${uS(t.p)}</td><td class="r num">${fp(t.p,c)}</td><td class="r num">${fm(c*t.qty)}</td></tr>`}).join('')}
-function renderChi(){const sel=chiSel||$('cM').value;chiSel=null;$('cM').innerHTML=mats().map(([id,m])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(m.name)}${m.group==='bb'?' (bao bì)':m.group==='kh'?' (chi khác)':''}</option>`).join('')+`<option value="__new"${sel==='__new'?' selected':''}>+ Món mới (chưa có)…</option>`;
+function renderChi(){const sel=chiSel||$('cM').value;chiSel=null;$('cM').innerHTML=mats().map(([id,m])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(m.name)}${m.group==='bb'?' (bao bì)':isKh(id)?' (chi khác)':m.group==='kh'?' (chia theo hũ)':''}</option>`).join('')+`<option value="__new"${sel==='__new'?' selected':''}>+ Món mới (chưa có)…</option>`;
  const buy=$('cType').value==='buy',isNew=$('cM').value==='__new';$('cMatRow').style.display=buy?'':'none';$('cNewRow').style.display=buy&&isNew?'':'none';
  const m=isNew?{unit:$('cNU').value.trim()}:S.materials[$('cM').value];$('cU').textContent=m&&m.unit?'('+m.unit+')':'';
  const q=num($('cQ').value),a=num($('cA').value);$('cPrev').textContent=buy&&q&&a?'Đơn giá lần này: '+fm(a/q)+' / '+(m?.unit||''):'';
@@ -439,10 +440,11 @@ function renderMon(){const mo=mats().map(([id,m])=>[id,m.name]);
   <p class="mut">Cost hiện tại: ${fp(id,jarCost(id,today()).c)}${p.unit==='g'?' · Món bán theo gram: nhập số gram khi bán, đặt trước, sản xuất; bao bì tính theo hũ không tự cộng, nếu cần hãy thêm hộp vào công thức.':''}</p></details>`).join('');
  $('mats').innerHTML=mats().map(([id,m])=>`<details class="box mo" style="margin-bottom:10px" data-mid="${esc(id)}"${moOpen(id)}><summary><b>${esc(m.name)}</b><span class="mut num">${(()=>{const x=matPrice(id);return x.src==='none'?'chưa có giá':fm(x.p)+'/'+esc(m.unit)})()}</span></summary><div class="row">
   <div style="flex-basis:180px"><label>Tên</label><input data-f="name" value="${esc(m.name)}"></div><div style="flex-basis:80px"><label>ĐVT</label><input data-f="unit" value="${esc(m.unit)}"></div>
-  <div><label>Nhóm</label><select data-f="group"><option value="nl">Nguyên liệu</option><option value="bb"${m.group==='bb'?' selected':''}>Bao bì (tính theo hũ)</option><option value="kh"${m.group==='kh'?' selected':''}>Chi khác (không tính cost)</option></select></div>
+  <div><label>Nhóm</label><select data-f="group"><option value="nl">Nguyên liệu</option><option value="bb"${m.group==='bb'?' selected':''}>Bao bì (tính theo hũ)</option><option value="kh"${m.group==='kh'?' selected':''}>Chi khác / chia đều theo hũ</option></select></div>
+  ${m.group==='kh'?`<div style="grid-column:1/-1;flex-basis:100%"><label>1 ${esc(m.unit||'đơn vị')} dùng cho khoảng bao nhiêu hũ? (để trống = trừ hết vào tháng mua)</label><input data-f="spread" inputmode="numeric" value="${esc(dq(m.spread))}" placeholder="ví dụ 1000"></div>`:''}
   <div style="flex-basis:90px"><label>Dùng / hũ</label><input data-f="perJar" inputmode="decimal" value="${esc(dq(m.perJar))}"></div>
   <div><label>Giá tham khảo: tiền</label><input data-f="refAmt" inputmode="numeric" value="${esc(dq(m.refAmt))}"></div><div><label>… cho số lượng</label><input data-f="refQty" inputmode="decimal" value="${esc(dq(m.refQty))}"></div>
-  <button data-savem style="flex:0 0 auto">Lưu</button></div><p class="mut">Đơn giá đang dùng: ${(()=>{const x=matPrice(id);return x.src==='none'?'chưa có giá':fm(x.p)+'/'+esc(m.unit)+(x.src==='ref'?' (tham khảo)':' (bình quân đã mua)')})()}</p></details>`).join('')}
+  <button data-savem style="flex:0 0 auto">Lưu</button></div><p class="mut">Đơn giá đang dùng: ${(()=>{const x=matPrice(id);return x.src==='none'?'chưa có giá':fm(x.p)+'/'+esc(m.unit)+(x.src==='ref'?' (tham khảo)':' (bình quân đã mua)')})()}${m.group==='kh'?(+m.spread>0?' · Mỗi hũ gánh '+fm(matPrice(id).p/m.spread)+', tính vào cost/hũ.':' · Đang trừ hết tiền mua vào Chi khác của tháng mua.'):''}</p></details>`).join('')}
 function recRow(r,mo){return `<div class="row" data-r style="margin-top:6px"><div style="flex-basis:200px"><select data-rm>${mo.map(([id,n])=>`<option value="${esc(id)}"${id===r.m?' selected':''}>${esc(n)}</option>`).join('')}</select></div><div style="flex-basis:90px"><input data-rq inputmode="decimal" value="${esc(dq(r.q))}" placeholder="lượng"></div><button data-delrec style="flex:0 0 44px" aria-label="Xóa dòng">×</button></div>`}
 let armed=null,chiSel=null,etx=null,etxDrawn=null;const openMon=new Set(),moOpen=id=>openMon.has(id)||innerWidth>820?' open':'';
 document.addEventListener('toggle',e=>{const d=e.target;if(d?.matches?.('details.mo')){const id=d.dataset.pid||d.dataset.mid;d.open?openMon.add(id):openMon.delete(id)}},true);
@@ -545,7 +547,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   recipe:[...pb.querySelectorAll('[data-r]')].map(r=>({m:r.querySelector('[data-rm]').value,q:num(r.querySelector('[data-rq]').value)})).filter(r=>r.q>0)};
   S.products[id]=o;const np=num(g('np'));await put('products',id,o);if(np)await addTx({type:'price',date:g('nd')||today(),p:id,amount:o.unit==='g'?np/100:np,note:''});document.activeElement?.blur();renderMon();msg('Đã lưu món.');return}
  const mb=b.closest('[data-mid]');
- if(mb&&b.hasAttribute('data-savem')){const id=mb.dataset.mid,g=f=>mb.querySelector(`[data-f=${f}]`).value;const o={...S.materials[id],name:g('name').trim()||'Nguyên liệu',unit:g('unit').trim(),group:g('group'),gFix:1,perJar:g('group')==='kh'?0:num(g('perJar')),refAmt:num(g('refAmt')),refQty:num(g('refQty'))};
+ if(mb&&b.hasAttribute('data-savem')){const id=mb.dataset.mid,g=f=>mb.querySelector(`[data-f=${f}]`).value;const o={...S.materials[id],name:g('name').trim()||'Nguyên liệu',unit:g('unit').trim(),group:g('group'),gFix:1,perJar:g('group')==='kh'?0:num(g('perJar')),spread:g('group')==='kh'&&mb.querySelector('[data-f=spread]')?num(g('spread')):+S.materials[id]?.spread||0,refAmt:num(g('refAmt')),refQty:num(g('refQty'))};
   S.materials[id]=o;await put('materials',id,o);document.activeElement?.blur();renderMon();msg('Đã lưu nguyên liệu.');return}
  if(b.id==='addP'){const id='p'+nid();const o={name:'Món mới',jars:30,recipe:[],active:true,order:prods().length+1};S.products[id]=o;openMon.add(id);await put('products',id,o);renderMon();return}
  if(b.id==='addM'){const id='m'+nid();const o={name:'Nguyên liệu mới',unit:'g',group:'nl',order:mats().length+1};S.materials[id]=o;openMon.add(id);await put('materials',id,o);renderMon();return}
