@@ -178,7 +178,9 @@ h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
    <div id="cPrev" class="mut" style="margin:8px 0"></div>
    <button class="pri" id="cSave">Lưu</button>
   </div>
-  <div class="box"><h3>Tồn kho nguyên liệu</h3><div class="scroll"><table id="inv"></table></div></div>
+  <div class="box"><h3>Tồn kho nguyên liệu</h3><div class="scroll"><table id="inv"></table></div>
+   <div class="row" style="margin-top:10px"><div><label for="mP">Chỉnh tồn theo thực tế</label><select id="mP"></select></div><div style="flex-basis:90px"><label for="mQ" id="mQL">Còn thực tế</label><input id="mQ" inputmode="decimal" placeholder="0"></div><button id="mSave" style="flex:0 0 auto">Chỉnh</button></div>
+   <p class="mut">Dùng khi tồn trên app khác tồn thật: mẻ làm thử không ghi, đổ bỏ, hư hỏng. Phần thiếu được ghi vào Chi khác (hao hụt), không tính vào cost các mẻ bán.</p></div>
  </div>
 </section>
 
@@ -297,7 +299,7 @@ const dq=v=>v==null||v===''?'':String(v).replace('.',',');
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const dmy=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
 const dmyH=s=>{const d=dmy(s);return d.slice(0,5)+'<span class="yr">'+d.slice(5)+'</span>'};
-const TL={sale:'Bán hàng',prod:'Sản xuất',buy:'Mua NL/bao bì',invest:'Chi đầu tư',other:'Chi khác',von:'Vốn góp',price:'Đặt giá bán',khend:'Đã dùng hết',adj:'Chỉnh tồn'};
+const TL={sale:'Bán hàng',prod:'Sản xuất',buy:'Mua NL/bao bì',invest:'Chi đầu tư',other:'Chi khác',von:'Vốn góp',price:'Đặt giá bán',khend:'Đã dùng hết',adj:'Chỉnh tồn',madj:'Chỉnh tồn NL'};
 const msg=t=>{const m=$('msg');m.textContent=t||'';m.style.display=t?'block':'none'};
 const prods=()=>Object.entries(S.products).sort((a,b)=>(a[1].order??99)-(b[1].order??99));
 const mats=()=>Object.entries(S.materials).sort((a,b)=>(a[1].order??99)-(b[1].order??99));
@@ -319,16 +321,17 @@ function jarCost(pid,date){const p=S.products[pid];if(!p)return{c:0,miss:[]};let
 function salePrice(pid,date){let best=null;for(const t of txs())if(t.type==='price'&&t.p===pid&&t.date<=date)best=t;return best?+best.amount:0}
 function saleCost(pid,date){let v=0,q=0;for(const t of Object.values(S.tx))if(t.type==='prod'&&t.p===pid&&t.date<=date){v+=jarCost(pid,t.date).c*(+t.qty||0);q+=+t.qty||0}
  return q>0?v/q:jarCost(pid,date).c}
-function report(){const R={rev:0,cogs:0,von:0,buy:0,invest:0,other:0,khBuy:0,month:{},prod:{}};
+function report(){const R={rev:0,cogs:0,von:0,buy:0,invest:0,other:0,khBuy:0,month:{},prod:{},mAdj:{},loss:0,lossRows:[]};
  const P=id=>R.prod[id]??={sold:0,rev:0,cogs:0,made:0,val:0,mk:0,adj:0};
  const M=k=>R.month[k]??={rev:0,cogs:0,chi:0};
  for(const t of txs()){const k=t.date.slice(0,7);
   if(t.type==='sale'){const sm=(t.lines||[]).reduce((s,l)=>s+(+l.amt||0),0),f=sm>0&&t.total!=null?(+t.total||0)/sm:1;for(const l of t.lines||[]){const c=saleCost(l.p,t.date)*l.q,a=(+l.amt||0)*f;R.rev+=a;R.cogs+=c;M(k).rev+=a;M(k).cogs+=c;const p=P(l.p);p.sold+=l.q;p.rev+=a;p.cogs+=c}}
   else if(t.type==='prod'){const p=P(t.p);p.made+=+t.qty||0;p.mk+=+t.qty||0;p.val+=jarCost(t.p,t.date).c*(+t.qty||0)}
   else if(t.type==='adj'){const p=P(t.p),q=+t.qty||0;p.made+=q;p.adj+=q;if(q<0){const c=saleCost(t.p,t.date)*-q;R.cogs+=c;M(k).cogs+=c;p.cogs+=c}}
+  else if(t.type==='madj'){const q=+t.qty||0;R.mAdj[t.m]=(R.mAdj[t.m]||0)+q;if(q<0){const v=-q*matPrice(t.m,t.date).p;R.loss+=v;R.lossRows.push([t,v])}}
   else if(t.type==='von')R.von+=+t.amount||0;
   else if(t.type==='buy'||t.type==='invest'||t.type==='other'){R[t.type==='buy'&&isKh(t.m)?'khBuy':t.type]+=+t.amount||0;M(k).chi+=+t.amount||0}}
- R.otherTx=R.other;R.chi=R.buy+R.invest+R.other+R.khBuy;
+ R.otherTx=R.other;R.chi=R.buy+R.invest+R.otherTx+R.khBuy;R.other+=R.loss;
  /* tiền đã thu: đơn đã giao tính là đã thu trừ khi đơn đặt trước còn đánh dấu chưa thu; cộng tiền thu trước của đơn chưa giao */
  {const so=saleOrd();R.thu=0;R.no=0;R.pre=0;R.noN=0;for(const t of txs())if(t.type==='sale'){const o=so[t.id];if(o&&!o.paid){R.no+=+t.total||0;R.noN++}else R.thu+=+t.total||0}
   for(const o of Object.values(S.orders))if(o.status!=='done'&&o.paid)R.pre+=oAmt(o)}
@@ -346,7 +349,7 @@ function report(){const R={rev:0,cogs:0,von:0,buy:0,invest:0,other:0,khBuy:0,mon
  const used={};for(const t of Object.values(S.tx))if(t.type==='prod'){const p=S.products[t.p];if(!p)continue;const jars=+t.qty||0,b=+p.jars?jars/p.jars:0;
   for(const r of p.recipe||[])used[r.m]=(used[r.m]||0)+(+r.q||0)*b;
   if(p.unit!=='g')for(const[id,m]of mats())if(pj(m)>0)used[id]=(used[id]||0)+pj(m)*jars}
- R.inv=mats().filter(([id])=>!isKh(id)).map(([id,m])=>{let bq=0;for(const t of Object.values(S.tx))if(t.type==='buy'&&t.m===id)bq+=+t.qty||0;const u=used[id]||0,pr=matPrice(id);return{id,m,bq,u,left:bq-u,pr,val:(bq-u)*pr.p}});
+ R.inv=mats().filter(([id])=>!isKh(id)).map(([id,m])=>{let bq=0;for(const t of Object.values(S.tx))if(t.type==='buy'&&t.m===id)bq+=+t.qty||0;const u=used[id]||0,aj=R.mAdj[id]||0,pr=matPrice(id);return{id,m,bq,u,aj,left:bq-u+aj,pr,val:(bq-u+aj)*pr.p}});
  R.invVal=R.inv.reduce((s,x)=>s+(x.left>0?x.val:0),0)+R.khLeft;return R}
 
 function orders(){return Object.values(S.orders).sort((a,b)=>(a.due||'')<(b.due||'')?-1:(a.due||'')>(b.due||'')?1:(a.at||0)-(b.at||0))}
@@ -450,12 +453,12 @@ function drawKdet(R){const E=$('kdet');if(!kSel){E.hidden=true;E.innerHTML='';re
   pre:['Thu trước, chưa giao','Đơn chờ giao đã đánh dấu thu tiền.',pre,R.pre],
   cogs:['Giá vốn hàng bán','Số đã bán × cost của mẻ (bình quân các mẻ tính tới ngày bán). Gồm cả phần hao hụt khi chỉnh tồn.',Object.entries(R.prod).filter(([,x])=>x.cogs).map(([id,x])=>[pn(id)+' · bán '+fq(x.sold)+uS(id)+(x.adj<0?' · hao hụt '+fq(-x.adj)+uS(id):'')+(x.sold?' · khoảng '+fp(id,x.cogs/(x.sold-(x.adj<0?x.adj:0)))+(isG(id)?'':'/hũ'):''),x.cogs]),R.cogs],
   gross:['Lãi gộp','Doanh thu − Giá vốn hàng bán. Bên dưới là lãi gộp của từng món.',[['Doanh thu',R.rev],['− Giá vốn hàng bán',-R.cogs],...Object.entries(R.prod).filter(([,x])=>x.rev||x.cogs).map(([id,x])=>['&nbsp;&nbsp;'+pn(id)+': '+fm(x.rev)+' − '+fm(x.cogs),null,x.rev-x.cogs])],R.gross],
-  other:['Chi khác','Các khoản ghi loại Chi khác, cộng tiền túi, xốp… đã chia cho số hũ bán ra.',[...tx('other'),...Object.entries(R.kh||{}).filter(([,k])=>k.exp).map(([id,k])=>[esc(S.materials[id]?.name||'?')+' · phần đã chia cho hũ bán ra'+(k.left?' (còn '+fm(k.left)+' chưa trừ)':''),k.exp])],R.other],
+  other:['Chi khác','Các khoản ghi loại Chi khác, hao hụt khi chỉnh tồn nguyên liệu, và tiền túi, xốp… đã chia cho số hũ bán ra.',[...tx('other'),...R.lossRows.slice().reverse().map(([t,v])=>[dmy(t.date).slice(0,5)+' · Hao hụt, mẻ thử · '+esc(S.materials[t.m]?.name||'?')+' '+fq(-t.qty)+' '+esc(S.materials[t.m]?.unit||''),v]),...Object.entries(R.kh||{}).filter(([,k])=>k.exp).map(([id,k])=>[esc(S.materials[id]?.name||'?')+' · phần đã chia cho hũ bán ra'+(k.left?' (còn '+fm(k.left)+' chưa trừ)':''),k.exp])],R.other],
   op:['Lãi kinh doanh','Lãi gộp − Chi khác. Chưa trừ Chi đầu tư (máy móc, dụng cụ).',[['Lãi gộp',R.gross],['− Chi khác',-R.other]],R.op],
   invest:['Chi đầu tư','Các khoản ghi loại Chi đầu tư.',tx('invest'),R.invest],
   von:['Vốn góp','Các khoản ghi loại Vốn góp.',tx('von'),R.von],
   cash:['Tiền mặt còn','Vốn góp + tiền đã thu − mọi khoản đã chi ra.',[['Vốn góp',R.von],['+ Đã thu của đơn đã giao',R.thu],['+ Thu trước, chưa giao',R.pre],['− Mua nguyên liệu, bao bì',-R.buy],['− Mua túi, xốp… (nhóm Chi khác)',-R.khBuy],['− Chi khác',-R.otherTx],['− Chi đầu tư',-R.invest]].filter(r=>r[1]),R.cash],
-  inv:['Tồn kho NL + bao bì','Lượng còn lại (đã mua − đã dùng cho các mẻ) × giá bình quân.',[...R.inv.filter(x=>x.left>0&&x.val).map(x=>[esc(x.m.name)+' · còn '+fq(x.left)+' '+esc(x.m.unit||'')+' × '+fm(x.pr.p),x.val]),...Object.entries(R.kh||{}).filter(([,k])=>k.left).map(([id,k])=>[esc(S.materials[id]?.name||'?')+' · phần chưa chia',k.left])],R.invVal]}[kSel];
+  inv:['Tồn kho NL + bao bì','Lượng còn lại (đã mua − đã dùng cho các mẻ ± chỉnh tồn) × giá bình quân. Chỉnh theo thực tế ở tab Nhập · Chi.',[...R.inv.filter(x=>x.left>0&&x.val).map(x=>[esc(x.m.name)+' · còn '+fq(x.left)+' '+esc(x.m.unit||'')+' × '+fm(x.pr.p)+(x.aj?' <span class="mut">(đã chỉnh '+(x.aj>0?'+':'')+fq(x.aj)+')</span>':''),x.val]),...Object.entries(R.kh||{}).filter(([,k])=>k.left).map(([id,k])=>[esc(S.materials[id]?.name||'?')+' · phần chưa chia',k.left])],R.invVal]}[kSel];
  if(!D){E.hidden=true;return}const[tt,ex,rows,tot]=D,sum=rows.reduce((s,r)=>s+(r[1]||0),0),off=Math.abs(sum-tot)>1;
  E.innerHTML=`<div class="row" style="flex-wrap:nowrap;align-items:center"><h3 style="flex:1 1 auto;margin:0">${tt}: ${fm(tot)}</h3><button data-kpi="${kSel}" style="flex:0 0 auto;min-height:32px;font-size:13px">Đóng</button></div><p class="mut" style="margin:6px 0 8px">${ex}</p>
   <div class="scroll" style="max-height:60vh;overflow-y:auto"><table>${rows.length?rows.map(r=>`<tr><td>${r[0]}</td><td class="r num" style="white-space:nowrap">${r[1]==null?'<span class="mut">'+fm(r[2])+'</span>':fm(r[1])}</td></tr>`).join(''):'<tr><td class="mut">Chưa có khoản nào.</td></tr>'}
@@ -472,7 +475,8 @@ function renderChi(){const sel=chiSel||$('cM').value;chiSel=null;$('cM').innerHT
  const buy=$('cType').value==='buy',isNew=$('cM').value==='__new';$('cMatRow').style.display=buy?'':'none';$('cNewRow').style.display=buy&&isNew?'':'none';
  const m=isNew?{unit:$('cNU').value.trim()}:S.materials[$('cM').value];$('cU').textContent=m&&m.unit?'('+m.unit+')':'';
  const q=num($('cQ').value),a=num($('cA').value);$('cPrev').textContent=buy&&q&&a?'Đơn giá lần này: '+fm(a/q)+' / '+(m?.unit||''):'';
- const R=report();$('inv').innerHTML='<tr><th>Nguyên liệu</th><th class="r">Tồn</th><th class="r">Đơn giá</th></tr>'+R.inv.map(x=>`<tr><td>${esc(x.m.name)}</td><td class="r num ${cls(x.left)}">${fq(x.left)} ${esc(x.m.unit)}</td><td class="r num">${x.pr.src==='none'?'<span class="neg">thiếu giá</span>':fm(x.pr.p)+(x.pr.src==='ref'?' (tk)':'')}</td></tr>`).join('')}
+ const R=report();$('inv').innerHTML='<tr><th>Nguyên liệu</th><th class="r">Tồn</th><th class="r">Đơn giá</th></tr>'+R.inv.map(x=>`<tr><td>${esc(x.m.name)}</td><td class="r num ${cls(x.left)}">${fq(x.left)} ${esc(x.m.unit)}</td><td class="r num">${x.pr.src==='none'?'<span class="neg">thiếu giá</span>':fm(x.pr.p)+(x.pr.src==='ref'?' (tk)':'')}</td></tr>`).join('');
+ {const s=$('mP').value;$('mP').innerHTML=R.inv.map(x=>`<option value="${esc(x.id)}"${x.id===s?' selected':''}>${esc(x.m.name)} · app: ${fq(x.left)} ${esc(x.m.unit||'')}</option>`).join('');$('mQL').textContent='Còn thực tế ('+(S.materials[$('mP').value]?.unit||'')+')'}}
 function renderBc(){const R=report();
  const K=[['Doanh thu (đơn đã giao)',R.rev,0,'rev'],['Đã thu tiền',R.thu+R.pre,1,'thu'],['Khách chưa trả (đã giao)',R.no,0,'no'],...(R.pre?[['Thu trước, chưa giao',R.pre,0,'pre']]:[]),['Giá vốn hàng bán',R.cogs,0,'cogs'],['Lãi gộp',R.gross,1,'gross'],['Chi khác',R.other,0,'other'],['Lãi kinh doanh',R.op,1,'op'],['Chi đầu tư',R.invest,0,'invest'],['Vốn góp',R.von,0,'von'],['Tiền mặt còn',R.cash,0,'cash'],['Tồn kho NL + bao bì',R.invVal,0,'inv']];if(!K.some(k=>k[3]===kSel))kSel=null;
  $('bcTitle').textContent=R.rev?`Lãi gộp ${fm(R.gross)} trên doanh thu ${fm(R.rev)} (${Math.round(R.gross/R.rev*100)}%)`:'Báo cáo — chưa có doanh thu';
@@ -500,13 +504,13 @@ function renderMon(){const mo=mats().map(([id,m])=>[id,m.name+(m.unit?' ('+m.uni
   <button data-savem style="flex:0 0 auto">Lưu</button>${m.group==='kh'?`<button data-khend style="flex:0 0 auto">${armed==='k'+id?'Chắc chắn?':'Đã dùng hết'}</button>`:''}</div><p class="mut">Đơn giá đang dùng: ${(()=>{const x=matPrice(id);return x.src==='none'?'chưa có giá':fm(x.p)+'/'+esc(m.unit)+(x.src==='ref'?' (tham khảo)':' (bình quân đã mua)')})()}${m.group==='kh'?(()=>{const k=report().kh[id];return ' · Tiền mỗi lần mua được chia đều cho số hũ bán ra, tới khi bấm Đã dùng hết hoặc mua lần kế tiếp.'+(k&&k.rate!=null?' Lần gần nhất: khoảng '+fm(k.rate)+'/hũ.':'')+(k&&k.open?' Lần mua đang dùng: còn '+fm(k.left)+' chưa trừ'+(k.est?' (chưa có số ước nên đang trừ hết theo số hũ đã bán)':'')+'.':'')})():''}</p></details>`).join('')}
 function recRow(r,mo){return `<div class="row" data-r style="margin-top:6px"><div style="flex-basis:200px"><select data-rm>${mo.map(([id,n])=>`<option value="${esc(id)}"${id===r.m?' selected':''}>${esc(n)}</option>`).join('')}</select></div><div style="flex-basis:90px"><input data-rq inputmode="decimal" value="${esc(dq(r.q))}" placeholder="lượng"></div><button data-delrec style="flex:0 0 44px" aria-label="Xóa dòng">×</button></div>`}
 let armed=null,chiSel=null,etx=null,etxDrawn=null,lf='all',lm='';
-const LG={sale:'ban',buy:'chi',invest:'chi',other:'chi',prod:'sx',adj:'sx'},LF=[['all','Tất cả'],['ban','Bán hàng'],['chi','Mua & chi'],['sx','Sản xuất'],['khac','Khác']];const openMon=new Set(),moOpen=id=>openMon.has(id)||innerWidth>820?' open':'';
+const LG={sale:'ban',buy:'chi',invest:'chi',other:'chi',prod:'sx',adj:'sx',madj:'sx'},LF=[['all','Tất cả'],['ban','Bán hàng'],['chi','Mua & chi'],['sx','Sản xuất'],['khac','Khác']];const openMon=new Set(),moOpen=id=>openMon.has(id)||innerWidth>820?' open':'';
 document.addEventListener('toggle',e=>{const d=e.target;if(d?.matches?.('details.mo')){const id=d.dataset.pid||d.dataset.mid;d.open?openMon.add(id):openMon.delete(id)}},true);
 function drawTxEd(){const E=$('txEd'),t=etx&&S.tx[etx];if(!t){etx=etxDrawn=null;E.hidden=true;E.innerHTML='';return}if(etxDrawn===etx)return;etxDrawn=etx;E.hidden=false;
- const nm=(t.type==='buy'||t.type==='khend')?S.materials[t.m]?.name:(t.type==='prod'||t.type==='price'||t.type==='adj')?S.products[t.p]?.name:'';let f='';
+ const nm=(t.type==='buy'||t.type==='khend'||t.type==='madj')?S.materials[t.m]?.name:(t.type==='prod'||t.type==='price'||t.type==='adj')?S.products[t.p]?.name:'';let f='';
  if(t.type==='sale')f=(t.lines||[]).map((l,i)=>`<div><label>${esc(S.products[l.p]?.name||'?')} (${uN(l.p)})</label><input data-eq="${i}" inputmode="decimal" value="${esc(dq(l.q))}"></div>`).join('')+`<div><label>Thực thu</label><input id="eTot" inputmode="numeric" value="${Math.round(+t.total||0)}"></div>`;
- else{if(t.type==='prod'||t.type==='buy'||t.type==='adj')f+=`<div><label>Số lượng${t.type==='adj'?' chỉnh (âm = giảm tồn)':t.type==='prod'?' ('+uN(t.p)+')':S.materials[t.m]?.unit?' ('+esc(S.materials[t.m].unit)+')':''}</label><input id="eQty" inputmode="decimal" value="${esc(dq(t.qty))}"></div>`;
-  if(t.type!=='prod'&&t.type!=='khend'&&t.type!=='adj')f+=`<div><label>${t.type==='price'?'Giá bán'+(isG(t.p)?' cho '+kU(t.p)+' g':''):'Số tiền'}</label><input id="eAmt" inputmode="numeric" value="${Math.round((+t.amount||0)*(t.type==='price'?kU(t.p):1))}"></div>`}
+ else{if(t.type==='prod'||t.type==='buy'||t.type==='adj'||t.type==='madj')f+=`<div><label>Số lượng${t.type==='adj'||t.type==='madj'?' chỉnh (âm = giảm tồn)':t.type==='prod'?' ('+uN(t.p)+')':S.materials[t.m]?.unit?' ('+esc(S.materials[t.m].unit)+')':''}</label><input id="eQty" inputmode="decimal" value="${esc(dq(t.qty))}"></div>`;
+  if(t.type!=='prod'&&t.type!=='khend'&&t.type!=='adj'&&t.type!=='madj')f+=`<div><label>${t.type==='price'?'Giá bán'+(isG(t.p)?' cho '+kU(t.p)+' g':''):'Số tiền'}</label><input id="eAmt" inputmode="numeric" value="${Math.round((+t.amount||0)*(t.type==='price'?kU(t.p):1))}"></div>`}
  E.innerHTML=`<h3>Sửa: ${TL[t.type]||t.type}${nm?' · '+esc(nm):''}</h3><div class="row"><div><label>Ngày</label><input type="date" id="eDate" value="${esc(t.date)}"></div>${f}<div><label>Ghi chú</label><input id="eNote" value="${esc(t.note||'')}"></div></div>
   <div class="row" style="margin-top:8px;flex-wrap:nowrap"><button id="eCancel" style="flex:0 0 auto">Hủy</button><button class="pri" id="eSave">Lưu thay đổi</button></div>`}
 function renderSo(){drawTxEd();$('ver').textContent=VER;
@@ -516,7 +520,7 @@ function renderSo(){drawTxEd();$('ver').textContent=VER;
  const list=all.filter(t=>(lf==='all'||(LG[t.type]||'khac')===lf)&&(!lm||(t.date||'').startsWith(lm)));
  const so=saleOrd();{let thu=0,no=0,chi=0;for(const t of list){if(t.type==='sale'){thu+=+t.total||0;if(so[t.id]&&!so[t.id].paid)no+=+t.total||0}else if(LG[t.type]==='chi')chi+=+t.amount||0}$('lfS').textContent=list.length+' dòng'+(thu?' · Bán '+fm(thu)+(no?' (đã thu '+fm(thu-no)+', chưa thu '+fm(no)+')':' (đã thu đủ)'):'')+(chi?' · Chi '+fm(chi):'')}
  $('ledger').innerHTML='<tr><th>Ngày</th><th>Loại</th><th>Chi tiết</th><th class="r">SL</th><th class="r">Tiền</th><th></th></tr>'+list.reverse().map(t=>{
- const det=t.type==='sale'?(t.lines||[]).map(lq).join(', '):(t.type==='buy'||t.type==='khend')?esc(S.materials[t.m]?.name||'?'):(t.type==='prod'||t.type==='price'||t.type==='adj')?esc(S.products[t.p]?.name||'?'):'';
+ const det=t.type==='sale'?(t.lines||[]).map(lq).join(', '):(t.type==='buy'||t.type==='khend'||t.type==='madj')?esc(S.materials[t.m]?.name||'?'):(t.type==='prod'||t.type==='price'||t.type==='adj')?esc(S.products[t.p]?.name||'?'):'';
  const q=t.type==='sale'?(t.lines||[]).reduce((s,l)=>s+l.q,0):t.qty;
  return `<tr><td>${dmyH(t.date)}</td><td>${t.type==='buy'&&isKh(t.m)?'Chi khác':TL[t.type]||t.type}</td><td>${det}${t.note?' · '+esc(t.note):''}${t.type==='sale'&&so[t.id]&&!so[t.id].paid?' <span class="tag no">chưa thu</span>':''}</td><td class="r num">${t.type==='sale'?sumQ(t.lines||[]).replace(/ hũ/,''):q!=null&&q!==''?fq(+q)+(t.type==='prod'||t.type==='adj'?uS(t.p):''):''}</td><td class="r num">${t.type==='sale'?fm(t.total):t.type==='price'?fp(t.p,+t.amount):t.amount!=null?fm(+t.amount):''}</td><td style="white-space:nowrap"><button data-edit="${esc(t.id)}" style="min-width:0;padding:0 8px">Sửa</button> <button data-del="${esc(t.id)}" style="min-width:0;padding:0 8px">${armed===t.id?'Xóa?':'Xóa'}</button></td></tr>`}).join('')}
 function render(){if(tab==='ban')tab='dat';nav();const f={ban:renderSale,dat:renderDat,sx:renderSx,chi:renderChi,bc:renderBc,mon:renderMon,so:renderSo}[tab];
@@ -585,6 +589,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(b.dataset.omenu){menuO=menuO===b.dataset.omenu?null:b.dataset.omenu;armedO=null;renderDat();return}
  if(b.dataset.odel){const id=b.dataset.odel;if(armedO!==id){armedO=id;renderDat();return}armedO=null;if(editId===id){editId=null;oq={};$('oPaid').checked=false}delete S.orders[id];renderDat();
   if(db)try{await db.doc('orders/'+id).delete()}catch(err){msg('Xóa không được: '+(err?.message||err))}return}
+ if(b.id==='mSave'){const m=$('mP').value,v=$('mQ').value.trim();if(!m||v===''){msg('Chọn nguyên liệu và nhập số còn thực tế (hết thì nhập 0).');return}
+  const x=report().inv.find(i=>i.id===m),d=Math.round((num(v)-(x?x.left:0))*1e4)/1e4;if(!d){msg('Tồn đã đúng bằng số này.');return}const u=S.materials[m]?.unit||'';
+  if(await addTx({type:'madj',date:today(),m,qty:d,note:''})){$('mQ').value='';msg('Đã chỉnh tồn '+(S.materials[m]?.name||'')+' về '+fq(num(v))+' '+u+' ('+(d>0?'+':'')+fq(d)+' '+u+').'+(d<0?' Phần thiếu '+fm(-d*matPrice(m,today()).p)+' ghi vào Chi khác.':''))}render();return}
  if(b.id==='aSave'){const p=$('aP').value,v=$('aQ').value.trim();if(!p||v===''){msg('Chọn món và nhập số còn thực tế (hết hàng thì nhập 0).');return}
   const x=report().prod[p]||{made:0,sold:0},d=num(v)-(x.made-x.sold);if(!d){msg('Tồn đã đúng bằng số này.');return}
   if(await addTx({type:'adj',date:today(),p,qty:d,note:''})){$('aQ').value='';msg('Đã chỉnh tồn '+(S.products[p]?.name||'')+' về '+fq(num(v))+' '+uN(p)+' ('+(d>0?'+':'')+fq(d)+').')}render();return}
@@ -643,7 +650,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(b.id==='syOff'){SY=null;saveSy();setSy();msg('Đã tắt đồng bộ trên máy này. Dữ liệu trên máy vẫn giữ nguyên.');return}
  if(b.id==='csv'){const rows=[['Ngày','Loại','Chi tiết','Số lượng','Số tiền','Ghi chú']];for(const t of txs()){
    if(t.type==='sale')for(const l of t.lines||[])rows.push([dmy(t.date),'Bán hàng',S.products[l.p]?.name||'',l.q,Math.round(l.amt),t.note||'']);
-   else rows.push([dmy(t.date),t.type==='buy'&&isKh(t.m)?'Chi khác':TL[t.type],(t.type==='buy'||t.type==='khend')?S.materials[t.m]?.name:S.products[t.p]?.name||'',t.qty??'',t.amount??'',t.note||''])}
+   else rows.push([dmy(t.date),t.type==='buy'&&isKh(t.m)?'Chi khác':TL[t.type],(t.type==='buy'||t.type==='khend'||t.type==='madj')?S.materials[t.m]?.name:S.products[t.p]?.name||'',t.qty??'',t.amount??'',t.note||''])}
   const txt=rows.map(r=>r.map(c=>String(c??'').replace(/\t|\n/g,' ')).join('\t')).join('\n');
   try{await navigator.clipboard.writeText(txt);msg('Đã copy '+(rows.length-1)+' dòng. Mở Excel và dán (Ctrl+V).')}catch{msg('Trình duyệt không cho copy.')}return}
 });
@@ -653,7 +660,7 @@ document.addEventListener('change',e=>{const k=e.target?.dataset?.cq;if(!k)retur
 document.addEventListener('focusin',e=>{if(e.target?.dataset?.cq)e.target.select()});
 $('bkBin').addEventListener('change',()=>{$('bkBinXw').style.display=$('bkBin').value==='x'?'':'none'});
 for(const id of['sDate','sOver'])$(id).addEventListener('input',()=>{renderSale();snap()});
-$('lfM').addEventListener('input',()=>{lm=$('lfM').value;renderSo()});$('aP').addEventListener('input',()=>renderSx());for(const id of['xP','xDate','xQ'])$(id).addEventListener('input',()=>renderSx());
+$('mP').addEventListener('input',()=>{$('mQL').textContent='Còn thực tế ('+(S.materials[$('mP').value]?.unit||'')+')'});$('lfM').addEventListener('input',()=>{lm=$('lfM').value;renderSo()});$('aP').addEventListener('input',()=>renderSx());for(const id of['xP','xDate','xQ'])$(id).addEventListener('input',()=>renderSx());
 for(const id of['cType','cM','cQ','cA','cNU'])$(id).addEventListener('input',()=>renderChi());
 
 $('rsf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -700,7 +707,7 @@ function syInit(){try{M=JSON.parse(localStorage.getItem(LM))||{}}catch{M={}}try{
  if(location.hash.startsWith('#db=')){try{const o=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(/^https:\/\//.test(o.u)&&o.k){SY={url:o.u,key:String(o.k)};saveSy();msg('Đã bật đồng bộ trên máy này.')}}catch{}history.replaceState(null,'',location.pathname+location.search)}
  setSy();syncNow();addEventListener('online',syncNow);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});setInterval(()=>{if(!document.hidden)syncNow()},60000)}
 try{new IntersectionObserver(es=>$('sBar').classList.toggle('near',es[0].isIntersecting)).observe($('sSave'))}catch{}
-const VER='25 · 25/12 19:20';
+const VER='26 · 25/12 20:00';
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!document.activeElement?.matches?.('input,select,textarea')){done=true;location.reload()}had=true})}
 navigator.storage?.persist?.().catch?.(()=>{});
