@@ -91,7 +91,8 @@ h2{font-size:20px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
    <div class="row" style="margin-top:10px;flex-wrap:nowrap"><button id="sClear" style="flex:0 0 auto">Xóa</button><button id="sBill" style="flex:0 0 auto" aria-label="Tính tiền và QR">QR</button><button class="pri" id="sSave" style="flex:1 1 auto">Lưu đơn</button></div>
   </div>
  </div>
- <h2 style="margin-top:24px">Đơn gần đây</h2>
+ <h2 style="margin-top:24px">Đơn đã bán gần đây</h2>
+ <p class="mut">Gồm cả bán tại chỗ và đơn đặt trước đã giao. Toàn bộ nằm ở tab Sổ.</p>
  <div class="scroll"><table id="recent"></table></div>
 </section>
 
@@ -396,9 +397,9 @@ function renderSale(){const d=$('sDate').value||today();
  $('sTot').textContent=fm(tot);
  {const n=Object.values(cart).reduce((a,q)=>a+(+q||0),0);$('sBar').hidden=!(tab==='ban'&&n>0);$('sBarT').textContent=sumQ(Object.entries(cart).map(([p,q])=>({p,q})))+' · '+fm(tot)}
  $('sInfo').innerHTML=`<div class="kv"><span>Giá vốn</span><span class="num">${fm(cost)}</span></div><div class="kv"><b>Lãi đơn này</b><b class="num ${cls(tot-cost)}">${fm(tot-cost)}</b></div>`;
- const rec=txs().filter(t=>t.type==='sale').slice(-8).reverse();
+ const rec=txs().filter(t=>t.type==='sale').slice(-8).reverse(),so=saleOrd();
  $('recent').innerHTML='<tr><th>Ngày</th><th>Món</th><th class="r">Tiền</th><th class="r">Lãi</th><th></th></tr>'+rec.map(t=>{const c=(t.lines||[]).reduce((s,l)=>s+saleCost(l.p,t.date)*l.q,0);
-  return `<tr><td>${dmyH(t.date)}</td><td>${(t.lines||[]).map(lq).join(', ')}${t.note?' · '+esc(t.note):''}</td><td class="r num">${fm(t.total)}</td><td class="r num ${cls(t.total-c)}">${fm(t.total-c)}</td><td><button data-bill="${esc(t.id)}" style="min-width:52px;padding:0 8px" aria-label="Phiếu tính tiền và QR">QR</button></td></tr>`}).join('')}
+  return `<tr><td>${dmyH(t.date)}</td><td>${(t.lines||[]).map(lq).join(', ')}${so[t.id]?' · '+esc(so[t.id].cust||'đơn đặt trước')+' <span class="tag '+(so[t.id].paid?'ok">đã thu':'no">chưa thu')+'</span>':t.note?' · '+esc(t.note):''}</td><td class="r num">${fm(t.total)}</td><td class="r num ${cls(t.total-c)}">${fm(t.total-c)}</td><td style="white-space:nowrap"><button data-redit="${esc(t.id)}" style="min-width:0;padding:0 8px;min-height:32px;font-size:13px">Sửa</button> <button data-bill="${esc(t.id)}" style="min-width:0;padding:0 8px;min-height:32px;font-size:13px" aria-label="Phiếu tính tiền và QR">QR</button></td></tr>`}).join('')}
 function oTotal(lines,d){return lines.reduce((s,l)=>s+salePrice(l.p,d)*(+l.q||0),0)}
 function renderDat(){const t=today();if(editId&&!S.orders[editId])editId=null;
  $('oTitle').textContent=editId?(S.orders[editId].status==='done'?'Sửa đơn đã giao của ':'Sửa đơn của ')+(S.orders[editId].cust||'khách lẻ'):'Nhận đơn đặt trước';$('oSave').textContent=editId?'Lưu thay đổi':'Lưu đơn';$('oCancel').hidden=!editId;
@@ -419,7 +420,7 @@ function renderDat(){const t=today();if(editId&&!S.orders[editId])editId=null;
   <div><b>${esc(o.cust||'Khách lẻ')}</b> ${o.paid?'<span class="tag ok">đã thanh toán</span>':'<span class="tag no">chưa thanh toán</span>'}${o.packed?' <span class="tag pk">đã soạn</span>':''}${o.phone?'<br>'+esc(o.phone):''}<br>${o.addr?esc(o.addr)+'<br>':''}${(o.lines||[]).map(lq).join(', ')} · <b class="num">${fm(oTotal(o.lines||[],t))}</b>${o.note?'<br><span class="mut">'+esc(o.note)+'</span>':''}</div>
   <div class="act"><button data-oedit="${esc(o.id)}">Sửa</button><button data-opaid="${esc(o.id)}" class="${o.paid?'on':''}" aria-pressed="${!!o.paid}" aria-label="${o.paid?'Bỏ đánh dấu đã thanh toán':'Đánh dấu đã thanh toán'}">${o.paid?'✓ Thu':'Thu'}</button><button data-obill="${esc(o.id)}" aria-label="Phiếu tính tiền và QR">QR</button><button data-opack="${esc(o.id)}" class="${o.packed?'on':''}" aria-pressed="${!!o.packed}" aria-label="${o.packed?'Bỏ đánh dấu đã soạn':'Đánh dấu đã soạn xong'}">${o.packed?'✓ Soạn':'Soạn'}</button><button class="pri" data-done="${esc(o.id)}" aria-label="Đã giao">Giao</button><button data-odel="${esc(o.id)}">${armedO===o.id?'Xóa?':'Xóa'}</button></div></div>`).join(''):'<p class="mut">Chưa có đơn nào.</p>';
  {const un=orders().filter(o=>!o.paid),v=un.reduce((s,o)=>s+oTotal(o.lines||[],t),0);$('oDebt').textContent=un.length?'Chưa thanh toán: '+un.length+' đơn · '+fm(v)+' (tính cả đơn đã giao)':orders().length?'Tất cả đơn đã thanh toán.':''}
- $('oDone').innerHTML='<tr><th>Giao</th><th>Khách</th><th>Món</th><th>Thao tác</th></tr>'+orders().filter(o=>o.status==='done').reverse().map(o=>`<tr><td>${dmy(o.doneDate||o.due).slice(0,5)}</td><td>${esc(o.cust||'')}</td><td>${(o.lines||[]).map(lq).join(', ')}</td><td style="white-space:nowrap"><button data-oedit="${esc(o.id)}" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">Sửa</button> <button data-oback="${esc(o.id)}" aria-label="Chuyển về chờ giao" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">${armedO==='b'+o.id?'Chắc?':'↩ Chờ'}</button> <button data-opaid="${esc(o.id)}" class="${o.paid?'on':''}" aria-pressed="${!!o.paid}" aria-label="${o.paid?'Bỏ đánh dấu đã thanh toán':'Đánh dấu đã thanh toán'}" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">${o.paid?'✓ Thu':'Thu'}<span hidden>${o.paid?'<span class="tag ok">đã thanh toán</span>':'<span class="tag no">chưa thanh toán</span>'}</span></button></td></tr>`).join('')}
+ $('oDone').innerHTML='<tr><th>Giao</th><th>Khách</th><th>Món</th><th>Thao tác</th></tr>'+orders().filter(o=>o.status==='done').reverse().map(o=>`<tr><td>${dmy(o.doneDate||o.due).slice(0,5)}</td><td>${esc(o.cust||'')}</td><td>${(o.lines||[]).map(lq).join(', ')}${(s=>s?' · <b class="num">'+fm(s.total)+'</b>':' · <span class="neg">chưa có dòng bán</span>')(findSale(o))}</td><td style="white-space:nowrap"><button data-oedit="${esc(o.id)}" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">Sửa</button> <button data-oback="${esc(o.id)}" aria-label="Chuyển về chờ giao" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">${armedO==='b'+o.id?'Chắc?':'↩ Chờ'}</button> <button data-opaid="${esc(o.id)}" class="${o.paid?'on':''}" aria-pressed="${!!o.paid}" aria-label="${o.paid?'Bỏ đánh dấu đã thanh toán':'Đánh dấu đã thanh toán'}" style="padding:0 8px;min-width:0;min-height:32px;font-size:13px">${o.paid?'✓ Thu':'Thu'}<span hidden>${o.paid?'<span class="tag ok">đã thanh toán</span>':'<span class="tag no">chưa thanh toán</span>'}</span></button></td></tr>`).join('')}
 function renderSx(){const sel=$('xP').value;$('xP').innerHTML=prodOpts(sel);const pid=$('xP').value,d=$('xDate').value||today(),p=S.products[pid];
  $('xQL').textContent='Số '+(isG(pid)?'gram':'hũ')+' làm ra';if(p&&!$('xQ').value)$('xQ').placeholder='mẻ chuẩn '+(p.jars||0)+' '+uN(pid);
  const jc=jarCost(pid,d),q=num($('xQ').value)||+p?.jars||0;
@@ -479,6 +480,7 @@ function render(){nav();const f={ban:renderSale,dat:renderDat,sx:renderSx,chi:re
 async function put(col,id,obj){if(!db){msg('Chưa kết nối được kho dữ liệu nên chưa lưu được. Hãy mở app trên claude.ai khi đã đăng nhập.');return false}
  try{await db.doc(col+'/'+id).set(obj);msg('');return true}catch(e){msg('Lưu không được: '+(e?.message||e));return false}}
 function orderNote(o){return[o.cust,'đơn đặt trước'].filter(Boolean).join(' · ')}
+function saleOrd(){const m={};for(const o of Object.values(S.orders))if(o.status==='done'){const s=findSale(o);if(s)m[s.id]=o}return m}
 function findSale(o){if(o.saleId&&S.tx[o.saleId])return S.tx[o.saleId];const key=ls=>(ls||[]).map(l=>l.p+':'+(+l.q)).sort().join('|'),k=key(o.lines),used=new Set(Object.values(S.orders).map(x=>x.saleId).filter(Boolean));
  return Object.values(S.tx).find(t=>t.type==='sale'&&!used.has(t.id)&&t.date===o.doneDate&&(t.note||'')===orderNote(o)&&key(t.lines)===k)||null}
 async function addTx(o){const id=nid();o.id=id;o.at=Date.now();S.tx[id]=o;render();return put('tx',id,o)}
@@ -546,6 +548,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     if(old)o.m=old[0];else{const id='m'+nid(),mo={name,unit:$('cNU').value.trim()||'cái',group:KH.test(name)?'kh':$('cNG').value,order:mats().length+1};S.materials[id]=mo;if(!await put('materials',id,mo))return;o.m=id}
     chiSel=o.m;$('cNN').value='';$('cNU').value=''}}
   if(await addTx(o)){$('cA').value='';$('cQ').value='';$('cN').value='';render()}return}
+ if(b.dataset.redit){const o=saleOrd()[b.dataset.redit];if(o){tab='dat';render();document.querySelector(`#oDone [data-oedit="${CSS.escape(o.id)}"]`)?.closest('details')?.setAttribute('open','');const e=document.createElement('button');e.dataset.oedit=o.id;e.hidden=true;document.body.append(e);e.click();e.remove();return}
+  tab='so';etx=b.dataset.redit;etxDrawn=null;render();$('txEd').scrollIntoView({block:'start'});return}
  if(b.dataset.edit){etx=b.dataset.edit;etxDrawn=null;armed=null;msg('');renderSo();$('txEd').scrollIntoView({block:'start'});return}
  if(b.id==='upd'){b.textContent='Đang cập nhật…';try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch{}location.reload();return}
  if(b.id==='eCancel'){etx=null;renderSo();return}
@@ -554,8 +558,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
    if(!n.lines.length){msg('Đơn phải còn ít nhất 1 món. Muốn bỏ cả đơn thì bấm Xóa.');return}const ns=n.lines.reduce((s,l)=>s+l.amt,0),tt=num($('eTot').value);n.total=tt===Math.round(+t.total||0)&&Math.round(os)===Math.round(+t.total||0)?ns:tt}
   else{if($('eQty')){n.qty=num($('eQty').value);if(!n.qty){msg('Nhập số lượng.');return}}
    if($('eAmt')){const a=num($('eAmt').value);if(!a){msg('Nhập số tiền.');return}n.amount=t.type==='price'?a/kU(t.p):a}}
-  S.tx[t.id]=n;if(await put('tx',t.id,n)){etx=null;msg('Đã lưu thay đổi.')}render();return}
- if(b.dataset.del){if(etx===b.dataset.del){etx=null}if(armed!==b.dataset.del){armed=b.dataset.del;renderSo();return}const id=armed;armed=null;delete S.tx[id];renderSo();
+  const lo=t.type==='sale'?saleOrd()[t.id]:null;S.tx[t.id]=n;if(await put('tx',t.id,n)){etx=null;let m='Đã lưu thay đổi.';
+   if(lo){const no={...lo,lines:n.lines.map(l=>({p:l.p,q:l.q})),doneDate:n.date,saleId:t.id};S.orders[lo.id]=no;await put('orders',lo.id,no);m='Đã lưu, và cập nhật luôn đơn đặt trước đã giao của '+(lo.cust||'khách')+'.'}msg(m)}render();return}
+ if(b.dataset.del){if(etx===b.dataset.del){etx=null}if(armed!==b.dataset.del){armed=b.dataset.del;renderSo();return}const id=armed;armed=null;const lo=S.tx[id]?.type==='sale'?saleOrd()[id]:null;delete S.tx[id];if(lo){const no={...lo,status:'open'};delete no.doneDate;delete no.saleId;S.orders[lo.id]=no;await put('orders',lo.id,no);msg('Dòng bán này là của đơn đặt trước '+(lo.cust||'')+'. Đơn đã được chuyển về Chờ giao.')}renderSo();
   if(db)try{await db.doc('tx/'+id).delete()}catch(err){msg('Xóa không được: '+(err?.message||err))}return}
  const pb=b.closest('[data-pid]');
  if(pb&&b.hasAttribute('data-addrec')){pb.querySelector('[data-rec]').insertAdjacentHTML('beforeend',recRow({},mats().map(([id,m])=>[id,m.name])));return}
@@ -642,7 +647,7 @@ function syInit(){try{M=JSON.parse(localStorage.getItem(LM))||{}}catch{M={}}try{
  if(location.hash.startsWith('#db=')){try{const o=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(/^https:\/\//.test(o.u)&&o.k){SY={url:o.u,key:String(o.k)};saveSy();msg('Đã bật đồng bộ trên máy này.')}}catch{}history.replaceState(null,'',location.pathname+location.search)}
  setSy();syncNow();addEventListener('online',syncNow);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});setInterval(()=>{if(!document.hidden)syncNow()},60000)}
 try{new IntersectionObserver(es=>$('sBar').classList.toggle('near',es[0].isIntersecting)).observe($('sSave'))}catch{}
-const VER='21 · 25/12 14:25';
+const VER='22 · 25/12 18:15';
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!document.activeElement?.matches?.('input,select,textarea')){done=true;location.reload()}had=true})}
 navigator.storage?.persist?.().catch?.(()=>{});
