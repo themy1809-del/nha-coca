@@ -697,6 +697,8 @@ let MIG=false,MP=[];
 function load(o){for(const c of['products','materials','tx','orders','settings'])S[c]=(o&&typeof o[c]==='object'&&o[c])||{};
  /* SC uống: bán theo chai, 1 chai 250 ml, 1 mẻ khoảng 20 chai (người dùng chốt 30/12) */
  for(const[id,p]of Object.entries(S.products))if(p&&!p.cFix&&p.unit==='ml'&&/uống/i.test((p.name||'').normalize('NFC'))){toChai(id,+p.pack||250);S.products[id]={...p,unit:'chai',pack:250,jars:20,uFix:1,cFix:1};MIG=true}
+ /* đổi tên khách DDC thành QC ở các đơn đang chờ giao (người dùng yêu cầu 30/12), đơn tạo sau đó giữ nguyên */
+ for(const o of Object.values(S.orders))if(o&&o.status!=='done'&&(+o.at||0)<1798635427000&&/\bddc\b/i.test(o.cust||'')){S.orders[o.id]={...o,cust:o.cust.replace(/\bddc\b/gi,'QC')};MIG=true}
  /* SC uống-quế hoa: chép công thức + giá của SC uống, thêm quế hoa 2 g/chai (người dùng yêu cầu 30/12) */
  {const nf=x=>(x||'').normalize('NFC').toLowerCase(),P=Object.entries(S.products),src=P.find(([,p])=>p.unit==='chai'&&/uống/.test(nf(p.name))&&(p.recipe||[]).length);
   if(src&&!P.some(([id,p])=>id==='pUongQueHoa'||/quế hoa/.test(nf(p.name)))){const[sid,p]=src;let m=null,per=2;
@@ -734,7 +736,7 @@ function syInit(){try{M=JSON.parse(localStorage.getItem(LM))||{}}catch{M={}}if(M
  if(location.hash.startsWith('#db=')){try{const o=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(/^https:\/\//.test(o.u)&&o.k){SY={url:o.u,key:String(o.k)};saveSy();msg('Đã bật đồng bộ trên máy này.')}}catch{}history.replaceState(null,'',location.pathname+location.search)}
  setSy();syncNow();addEventListener('online',syncNow);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});setInterval(()=>{if(!document.hidden)syncNow()},60000)}
 try{new IntersectionObserver(es=>$('sBar').classList.toggle('near',es[0].isIntersecting)).observe($('sSave'))}catch{}
-const VER='29 · 30/12 19:30';
+const VER='30 · 30/12 20:00';
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!document.activeElement?.matches?.('input,select,textarea')){done=true;location.reload()}had=true})}
 navigator.storage?.persist?.().catch?.(()=>{});
