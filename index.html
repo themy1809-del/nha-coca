@@ -693,16 +693,23 @@ function start(d){d=d||{};tab=d.tab||'dat';cart=d.cart||{};oq=d.oq||{};editId=d.
 const LS='nhacoca-data-v1',SEED={products:{},materials:{},tx:{},orders:{}};
 function save(){try{localStorage.setItem(LS,JSON.stringify(S));return true}catch(e){msg('Trình duyệt không cho lưu dữ liệu: '+(e?.message||e));return false}}
 const KH=/ni ?l[oô]ng|nylon|nilon|xốp|giữ nhiệt|cách nhiệt/i;
-let MIG=false;
+let MIG=false,MP=[];
 function load(o){for(const c of['products','materials','tx','orders','settings'])S[c]=(o&&typeof o[c]==='object'&&o[c])||{};
  /* SC uống: bán theo chai, 1 chai 250 ml, 1 mẻ khoảng 20 chai (người dùng chốt 30/12) */
  for(const[id,p]of Object.entries(S.products))if(p&&!p.cFix&&p.unit==='ml'&&/uống/i.test((p.name||'').normalize('NFC'))){toChai(id,+p.pack||250);S.products[id]={...p,unit:'chai',pack:250,jars:20,uFix:1,cFix:1};MIG=true}
+ /* SC uống-quế hoa: chép công thức + giá của SC uống, thêm quế hoa 2 g/chai (người dùng yêu cầu 30/12) */
+ {const nf=x=>(x||'').normalize('NFC').toLowerCase(),P=Object.entries(S.products),src=P.find(([,p])=>p.unit==='chai'&&/uống/.test(nf(p.name))&&(p.recipe||[]).length);
+  if(src&&!P.some(([id,p])=>id==='pUongQueHoa'||/quế hoa/.test(nf(p.name)))){const[sid,p]=src;let m=null,per=2;
+   for(const[id,x]of Object.entries(S.materials))if(/quế hoa/.test(nf(x.name))){const u=nf(x.unit).trim();if(/^(g|gr|gram)$/.test(u)){m=id;per=2;break}if(u==='kg'){m=id;per=.002}}
+   if(!m){m='mQueHoa';S.materials[m]={name:'Quế hoa',unit:'g',group:'nl',order:Object.keys(S.materials).length+1}}
+   const skip=r=>/dâu/.test(nf(S.materials[r.m]?.name));S.products.pUongQueHoa={...p,name:'SC uống-quế hoa',active:true,order:(+p.order||99)+.5,recipe:[...p.recipe.filter(r=>!skip(r)).map(r=>({...r})),{m,q:Math.round(per*p.jars*1e4)/1e4}]};
+   const g=salePrice(sid,today());if(g)S.tx.tGiaQueHoa={id:'tGiaQueHoa',type:'price',date:today(),p:'pUongQueHoa',amount:g,note:'',at:Date.now()};MIG=true}}
  /* SC Hy Lạp: bán theo gram, giá cố định 75.000 đ / 250 g, 1 mẻ ra 750 g (người dùng chốt 25/12) */
  for(const[id,p]of Object.entries(S.products))if(p&&!p.uFix&&p.unit!=='g'&&/hy\s*l[aạ]p/i.test(p.name||'')){S.products[id]={...p,unit:'g',pack:250,jars:750,uFix:1};MIG=true;
   for(const t of Object.values(S.tx))if(t.type==='price'&&t.p===id&&+t.amount>=1000)S.tx[t.id]={...t,amount:t.amount/250}}
  const inRec=new Set(Object.values(S.products).flatMap(p=>(p.recipe||[]).map(r=>r.m)));
  for(const[id,m]of Object.entries(S.materials))if(m&&!m.gFix&&m.group!=='kh'&&KH.test(m.name||'')&&!inRec.has(id))S.materials[id]={...m,group:'kh',perJar:0}}
-function connect(){let o=null;try{o=JSON.parse(localStorage.getItem(LS))}catch{}load(o||SEED);if(MIG){MIG=false;save()}if(!Object.keys(S.products).length)msg('Chưa có dữ liệu. Vào tab Sổ, bấm Khôi phục và chọn file sao lưu, hoặc thêm món ở tab Món & NL.');
+function connect(){let o=null;try{o=JSON.parse(localStorage.getItem(LS))}catch{}const cu=o?JSON.parse(JSON.stringify(o)):{};load(o||SEED);if(MIG){MIG=false;save();MP=paths().filter(p=>{const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);return JSON.stringify(cu[c]?.[id])!==JSON.stringify(S[c][id])})}if(!Object.keys(S.products).length)msg('Chưa có dữ liệu. Vào tab Sổ, bấm Khôi phục và chọn file sao lưu, hoặc thêm món ở tab Món & NL.');
  db={doc:p=>{const[c,id]=p.split('/');return{set:async v=>{S[c][id]=v;if(!save())throw new Error('không lưu được');touch(p)},delete:async()=>{delete S[c][id];save();touch(p,1)}}}};render();syInit()}
 /* ---------- đồng bộ giữa các máy ---------- */
 const COLS=['products','materials','tx','orders','settings'],LM=LS+'-meta',LC='nhacoca-sync';let M={},SY=null,syT=null,syBusy=false,syAgain=false,syErr='';
@@ -723,11 +730,11 @@ async function syncNow(){if(!SY?.url)return;if(syBusy){syAgain=true;return}syBus
  catch(e){syErr=navigator.onLine===false||e instanceof TypeError?'không kết nối được, sẽ tự thử lại':(e?.message||String(e))}
  syBusy=false;setSy();if(syAgain){syAgain=false;syncSoon()}}
 function syncSoon(){if(!SY?.url)return;clearTimeout(syT);syT=setTimeout(syncNow,1500)}
-function syInit(){try{M=JSON.parse(localStorage.getItem(LM))||{}}catch{M={}}try{SY=JSON.parse(localStorage.getItem(LC))}catch{SY=null}
+function syInit(){try{M=JSON.parse(localStorage.getItem(LM))||{}}catch{M={}}if(MP.length){for(const p of MP)M[p]=[Date.now()];MP=[];saveMeta()}try{SY=JSON.parse(localStorage.getItem(LC))}catch{SY=null}
  if(location.hash.startsWith('#db=')){try{const o=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(/^https:\/\//.test(o.u)&&o.k){SY={url:o.u,key:String(o.k)};saveSy();msg('Đã bật đồng bộ trên máy này.')}}catch{}history.replaceState(null,'',location.pathname+location.search)}
  setSy();syncNow();addEventListener('online',syncNow);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});setInterval(()=>{if(!document.hidden)syncNow()},60000)}
 try{new IntersectionObserver(es=>$('sBar').classList.toggle('near',es[0].isIntersecting)).observe($('sSave'))}catch{}
-const VER='28 · 30/12 19:15';
+const VER='29 · 30/12 19:30';
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!document.activeElement?.matches?.('input,select,textarea')){done=true;location.reload()}had=true})}
 navigator.storage?.persist?.().catch?.(()=>{});
